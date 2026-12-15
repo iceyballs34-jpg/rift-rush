@@ -1,4 +1,4 @@
-import {wraps,knives,price,reward,validIndex} from '../shared/finishes.js?v=d3b44fc11456';
+import {wraps,knives,price,reward,validIndex,agents} from '../shared/finishes.js?v=0e7a5606546f';
 const key='relay-five.inventory.1';
 const types={skin:wraps,blade:knives};
 const natural=n=>Number.isSafeInteger(n)&&n>=0?Math.min(n,999999999):0;
@@ -16,9 +16,14 @@ export function wallet(storage) {
   function save(){
     if(persistent) try{storage.setItem(key,JSON.stringify(data));}catch{persistent=false;}
   }
-  const has=(kind,i)=>i===0||(kind==='skin'&&i===1)||
-    (Array.isArray(data.owned)&&data.owned.includes(kind+i));
-  const selected=kind=>has(kind,data[kind])?validIndex(types[kind],data[kind]):0;
+  const starter={skin:[0,1,119],blade:[0,230]};
+  const valid=(kind,i)=>Object.hasOwn(types,kind)&&Number.isInteger(i)&&i>=0&&i<types[kind].length;
+  const has=(kind,i)=>valid(kind,i)&&(starter[kind].includes(i)||
+    (Array.isArray(data.owned)&&data.owned.includes(kind+i)));
+  const selected=kind=>has(kind,data[kind])?data[kind]:(kind==='skin'?119:230);
+  const loadout=()=>({skin:selected('skin'),blade:selected('blade'),agent:validIndex(agents,data.agent??1)});
+  const favorite=(kind,i)=>valid(kind,i)&&Array.isArray(data.stars)&&data.stars.includes(kind+i);
+  const preset=n=>Number.isInteger(n)&&n>=0&&n<3&&Array.isArray(data.outfits)?data.outfits[n]:null;
   function grant(n){
     read();
     data.coins=natural(natural(data.coins)+natural(n));save();
@@ -27,7 +32,30 @@ export function wallet(storage) {
   return {
     get coins(){return natural(data.coins);},get persistent(){return persistent;},
     has,selected,read,grant,
-    loadout(){return {skin:selected('skin'),blade:selected('blade')};},
+    loadout,favorite,
+    get agent(){return loadout().agent;},
+    operator(id){read();data.agent=validIndex(agents,id);save();},
+    star(kind,i){
+      read();
+      if(!valid(kind,i))return;
+      const stars=new Set(Array.isArray(data.stars)?data.stars:[]);
+      if(stars.has(kind+i))stars.delete(kind+i);else stars.add(kind+i);
+      data.stars=[...stars];save();
+    },
+    preset,
+    store(n){
+      read();
+      if(!Number.isInteger(n)||n<0||n>2)return;
+      if(!Array.isArray(data.outfits))data.outfits=[];
+      data.outfits[n]=loadout();save();
+    },
+    wear(n){
+      read();
+      const kit=preset(n);
+      if(!kit||!has('skin',kit.skin)||!has('blade',kit.blade))return false;
+      data.skin=kit.skin;data.blade=kit.blade;data.agent=validIndex(agents,kit.agent);
+      save();return true;
+    },
     use(kind,i){
       if(!Object.hasOwn(types,kind)||validIndex(types[kind],i)!==i) return false;
       read();

@@ -1,4 +1,4 @@
-import {alias,directory,required,isQueued} from './directory.js?v=d3b44fc11456';
+import {alias,directory,required,isQueued} from './directory.js?v=0e7a5606546f';
 const el=id=>document.getElementById(id);
 const label={idle:'Lobby',link:'Joining',game:'Playing','1v1':'1v1 queue','5v5':'5v5 queue',p1v1:'Party 1v1',p5v5:'Party 5v5'};
 

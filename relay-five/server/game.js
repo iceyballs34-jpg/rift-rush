@@ -1,10 +1,10 @@
-import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=d3b44fc11456';
-import {move,eye} from '../shared/movement.js?v=d3b44fc11456';
-import {act,beam,trace,equip,equipped,catalog} from '../shared/equipment.js?v=d3b44fc11456';
-import {neutral} from '../shared/input.js?v=d3b44fc11456';
-import {advanceRound,player,resetMatch} from './rounds.js?v=d3b44fc11456';
-import {think} from './bots.js?v=d3b44fc11456';
-import {effects,launch,damage} from './effects.js?v=d3b44fc11456';
+import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=0e7a5606546f';
+import {move,eye} from '../shared/movement.js?v=0e7a5606546f';
+import {act,beam,trace,equip,equipped,catalog} from '../shared/equipment.js?v=0e7a5606546f';
+import {neutral} from '../shared/input.js?v=0e7a5606546f';
+import {advanceRound,player,resetMatch} from './rounds.js?v=0e7a5606546f';
+import {think} from './bots.js?v=0e7a5606546f';
+import {effects,launch,damage} from './effects.js?v=0e7a5606546f';
 
 export function game(arena,duel=false) {
   useMap(arena,duel);
@@ -112,7 +112,7 @@ export function snapshot(g,id,ack) {
   const {tick,phase,left,number,score,bomb,fields,projectiles,winner,reason,star}=g;
   return {arena:g.arena,duel:g.duel,tick,phase,left,number,score,bomb,fields,projectiles,winner,reason,star,
     carrier:carrier?point(carrier):null,ack,me:privateState(me),watch:pov===me?null:privateState(pov),events,radar,
-    players:visible.map(p=>({...pose(p),team:p.team,skin:p.skin,blade:p.blade??0,travel:p.travel,state:p.state,ticks:p.ticks,gun:equipped(p).id})),
+    players:visible.map(p=>({...pose(p),team:p.team,agent:p.agent??0,skin:p.skin,blade:p.blade??0,travel:p.travel,state:p.state,ticks:p.ticks,gun:equipped(p).id})),
     board:g.players.map(row),feed:g.feed.filter(e=>tick-e.at<330),
     drops:g.drops.filter(d=>(d.held.id==='core'&&!me.team)||clear(eye(pov),{...d,y:d.y+.15}))};
 }

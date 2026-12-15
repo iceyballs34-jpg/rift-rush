@@ -1,6 +1,7 @@
 // Non-colliding cladding stays close to the playable surfaces. Overhead props
 // and skyline details sit above the movement envelope.
-import {walls,duelMap,mapId} from '../shared/arena.js?v=d3b44fc11456';
+import {landmarks} from './world-art.js?v=0e7a5606546f';
+import {walls,duelMap,mapId} from '../shared/arena.js?v=0e7a5606546f';
 const steel='#617482',navy='#243747',voidColor='#132331',gold='#faaa31',white='#eaf2eb';
 const stone='#ffdc99',clay='#aa5134',tile='#117575',ice='#deefff',aqua='#74faff';
 function arch(m,span,h) {
@@ -200,6 +201,7 @@ export function architecture(m) {
     }
   });
   overhead(m,bazaar,polar);
+  landmarks(m);
   if(duelMap) {
     for(const k of [-1,1]){
       m.box(0,.009,k*9.83,6,.015,.113,k===1?'#ff6025':'#26dcff',3);

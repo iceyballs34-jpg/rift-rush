@@ -4,7 +4,7 @@ export const defaults={
   sensitivity:100, scoped:100, invert:false, fov:75, motion:100,
   hand:'right', gloves:'match', intensity:85, inspection:'cinematic',
   color:'#91ffbd',size:7,gap:4,dynamic:true, dot:false,
-  volume:75, mute:false, gentle:true, nightSky:true, fps:false, quality:100
+  volume:75, mute:false, gentle:true, nightSky:true, fps:false, medals:true, quality:100
 };
 const bounds={sensitivity:[20,250],scoped:[20,200],fov:[60,105],motion:[0,100],
   intensity:[0,100],size:[2,15],gap:[2,14],volume:[0,100],quality:[50,100]};

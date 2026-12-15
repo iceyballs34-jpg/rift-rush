@@ -1,5 +1,5 @@
 // Decorative energy blades. All positions here are local to a moving palm.
-import {knives} from '../shared/finishes.js?v=d3b44fc11456';
+import {knives,bladeModel} from '../shared/finishes.js?v=0e7a5606546f';
 const dark='#1a2035',ice='#f1faff',steel='#48587b',tau=2*Math.PI;
 export function ease(t,a,b){
   const x=Math.min(1,Math.max(0,(t-a)/(b-a)));
@@ -84,8 +84,84 @@ function prism(m,id,c,base,phase){
     line(m,[-.03,.33,0],[.04,.414,0],.007,ice);
   }
 }
+// Four sculpted variants. Their moving subassemblies share the original
+// grip origin, so third-person and first-person animations remain in sync.
+function artifact(m,id,c,base,phase){
+  const gold='#ffcb70';
+  m.loft(0,0,0,[[-.128,.055,.058],[-.11,.08,.078],[.037,.058,.059],[.092,.087,.082]],dark,6);
+  for(let i=0;i<4;i++)m.tube(0,-.09+i*.041,0,.042,.016,i===2?c:steel,'y',10,4);
+  m.bevel(0,.088,0,.119,.037,.086,base,4);
+  if(id===8){
+    // Two twisted facets wrap around a luminous spine.
+    m.tube(0,.235,0,.01,.29,c,'y',9,3);
+    for(const s of [-1,1]){
+      const rows=[];
+      for(let i=0;i<=20;i++){
+        const t=i/20,a=t*6.35+phase*s,rad=.054*Math.sin(Math.PI*t);
+        rows.push([.092+t*.33,.004+.061*(1-t*t),.026-.021*t,s*rad*Math.sin(a),s*rad*Math.cos(a)]);
+      }
+      m.loft(0,0,0,rows,s>0?c:base,4);
+      for(let i=1;i<rows.length;i++){
+        const at=([y,w,d,z,x])=>[x+s*w*.46,y,z];
+        line(m,at(rows[i-1]),at(rows[i]),.004,s>0?ice:c);
+      }
+    }
+  }else if(id===9){
+    // A folding fan opens one plate at a time during a flourish.
+    for(let i=-3;i<=3;i++){
+      const spread=.107+.152*Math.pow(Math.sin(phase*.5),2);
+      m.local(0,.092,.006*i,0,0,i*spread,()=>{
+        const length=.335-.026*Math.abs(i);
+        m.loft(0,0,0,[[0,.025,.01],[length*.71,.074,.019],[length,.002,.005,0,.019]],i%2?base:c,4);
+        line(m,[-.03,length*.72,.008],[.019,length,.003],.005,c);
+        m.box(0,.088,.01,.009,.07,.006,i%2?gold:ice,3);
+      });
+    }
+    m.tube(0,.091,0,.039,.105,dark,'z',16,5);
+    m.tube(0,.091,0,.022,.108,c,'z',16,3);
+  }else if(id===10){
+    for(const k of [-1,1]) {
+      const rows=[];
+      for(let i=0;i<=14;i++){
+        const u=i/14;
+        rows.push([.091+u*.318,.006+.061*Math.sin(u*Math.PI),.029-.018*u,0,
+          k*(.016+.104*Math.sin(u*Math.PI)-.014*u)]);
+      }
+      m.loft(0,0,0,rows,base,4);
+      arc(m,0,.247,.068,c,k*1.57+phase,k*1.57+phase+2.83,.008);
+    }
+    m.local(0,.247,0,phase,0,phase,()=>{
+      m.loft(0,0,0,[[-.056,.002,.002],[0,.062,.058],[.056,.002,.002]],c,7);
+    });
+  }else{
+    for(let i=0;i<7;i++){
+      const wave=Math.sin(i*.59+phase),spread=1.-Math.cos(phase);
+      m.local(.017*spread*wave,.117+i*(.042+.004*spread),0,wave*.28,0,.044*spread*wave,()=>{
+        const w=.134-i*.012;
+        m.loft(0,0,0,[[-.017,w,.036,0,-.012],[.014,w,.028,0,.011],[i===6?.06:.019,i===6?.001:w*.62,.015,0,.012]],base,4);
+        line(m,[-w*.46-.008,-.016,.013],[-w*.46+.009,.012,.012],.006,c);
+        m.box(0,-.018,0,w*.58,.007,.023,i%2?ice:c,3);
+      });
+    }
+  }
+}
+
+// Recover model-space coordinates once per vertex. This keeps the pattern
+// attached when the blade rotates independently of the palm.
+function glaze(m,first,coat){
+  if(!coat)return;
+  const v=m.data,r=m.m,[x,y,z]=m.base;
+  for(let j=first;j<v.length;j+=10){
+    if(v[j+9]!==4&&v[j+9]!==5&&v[j+9]!==7)continue;
+    const a=v[j]-x,b=v[j+1]-y,d=v[j+2]-z;
+    const u=a*r[0]+b*r[1]+d*r[2],w=a*r[3]+b*r[4]+d*r[5],h=a*r[6]+b*r[7]+d*r[8];
+    v[j+6]=w*1.45+u*.21;v[j+7]=u*1.5+h*.84;v[j+8]=h;v[j+9]=8+coat;
+  }
+}
 export function knifeArt(m,id,_color,progress=0,draw=0,style='cinematic',energy=.85){
-  const [,c,base]=knives[id]||knives[0],ring=id===1||id===6;
+  const entry=knives[id]||knives[0],[,c,base]=entry;
+  id=bladeModel(id);
+  const ring=id===1||id===6;
   const wing=id===2||id===5,calm=style==='calm',wild=style==='spin';
   const wave=Math.sin(Math.PI*progress),open=Math.sin(Math.PI*draw);
   const turn=ease(progress,.04,.32),returnTurn=ease(progress,.61,.94);
@@ -98,9 +174,12 @@ export function knifeArt(m,id,_color,progress=0,draw=0,style='cinematic',energy=
   const phase=tau*(progress+draw);
   m.local(px,py+slide,0,-.22*wave,wave*.28,wing?-spin:spin,()=>{
     m.local(-px,-py,0,0,0,0,()=>{
-      if(ring)talon(m,c,base,id===6);
+      const first=m.count;
+      if(id>=8)artifact(m,id,c,base,phase);
+      else if(ring)talon(m,c,base,id===6);
       else if(wing)wings(m,fan,c,id===5);
       else prism(m,id,c,base,phase);
+      glaze(m,first,entry[6]);
     });
     const flare=Math.abs(Math.sin(Math.PI*(turn+returnTurn)))*energy;
     if(!calm&&flare>.03){

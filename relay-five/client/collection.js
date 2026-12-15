@@ -1,79 +1,22 @@
-import {knives,wraps,price} from '../shared/finishes.js?v=d3b44fc11456';
-import {wallet} from './wallet.js?v=d3b44fc11456';
-import {verify,soloRules} from './practice-tools.js?v=d3b44fc11456';
-import {catalog} from '../shared/equipment.js?v=d3b44fc11456';
-import {displayItem,tryOn} from './models.js?v=d3b44fc11456';
+import {studio} from './studio.js?v=0e7a5606546f';
+import {wallet} from './wallet.js?v=0e7a5606546f';
+import {verify,soloRules} from './practice-tools.js?v=0e7a5606546f';
 
 const el=id=>document.getElementById(id);
 export function collection({apply=()=>{},state=()=>({})}={}){
   let storage;
   try {storage=window.localStorage;} catch {}
-  const bag=wallet(storage),panel=el('closet'),admin=el('owner');
-  let unlocked=false,kind='skin',index=bag.selected('skin'),weapon='arc',attempts=0,previewStart=0;
-  let inHand=false;
-  const selectWeapon=el('wrapPreview');
-  for(const [id,item] of Object.entries(catalog)){
-    if(item.mag) selectWeapon.add(new Option(item.name,id));
-  }
-  selectWeapon.value=weapon;
-  function toggleView(){
-    inHand=!inHand;
-    previewStart=performance.now()/1000;
-    el('tryOn').setAttribute('aria-pressed',String(inHand));
-    el('tryOn').textContent=inHand?'Turntable · F':'Inspect · F';
-  }
-  el('tryOn').onclick=toggleView;
-  panel.onkeydown=e=>{
-    if(e.code==='KeyF'&&!e.repeat&&e.target!==selectWeapon){e.preventDefault();toggleView();}
-  };
+  const bag=wallet(storage),admin=el('owner');
+  let unlocked=false,attempts=0;
+  const {open,preview}=studio(bag,update);
   const settings=()=>Object.fromEntries([...admin.querySelectorAll('[data-effect]')].map(b=>[b.dataset.effect,b.checked]));
-  const types={skin:wraps,blade:knives};
   function update(){
     el('balance').textContent=bag.coins+' PT';
     el('stash').textContent=bag.coins+' PT';
     el('ownerBalance').textContent=bag.coins+' PT';
     el('localSave').textContent=bag.persistent?'Saved in this browser':'Temporary session · storage unavailable';
-    document.querySelectorAll('.paint').forEach(b=>b.classList.toggle('on',Number(b.dataset.skin)===bag.selected('skin')));
+    el('agent').value=String(bag.agent);
   }
-  function select(){
-    update();previewStart=performance.now()/1000;
-    const entry=types[kind][index],owned=bag.has(kind,index),active=bag.selected(kind)===index;
-    el('wrapPreview').hidden=kind!=='skin';
-    for(const b of panel.querySelectorAll('[data-kind]')) b.setAttribute('aria-pressed',String(b.dataset.kind===kind));
-    const scroll=el('swatches').scrollTop;
-    el('swatches').replaceChildren(...types[kind].map(([name,a,b],i)=>{
-      const button=document.createElement('button'),icon=document.createElement('i'),tag=document.createElement('small');
-      icon.style.setProperty('--a',a);icon.style.setProperty('--b',b);
-      tag.textContent=bag.selected(kind)===i?'Equipped':bag.has(kind,i)?'Owned':price+' PT';
-      if(kind==='skin'&&i===8) icon.classList.add('spectrum');
-      if(kind==='skin'&&i===13) icon.classList.add('stars');
-      button.append(icon,name,tag);
-      button.setAttribute('aria-pressed',String(i===index));
-      button.onclick=()=>{index=i;select();};return button;
-    }));
-    el('swatches').scrollTop=scroll;
-    el('modelLabel').textContent=entry[0];
-    const buy=el('purchase');
-    buy.disabled=active||(!owned&&bag.coins<price);
-    buy.textContent=active?'Equipped':owned?'Equip '+entry[0]:bag.coins>=price?'Buy & equip · '+price+' PT':
-      'Need '+(price-bag.coins)+' more PT';
-  }
-  function open(){
-    bag.read();index=bag.selected(kind);
-    select();el('lobby').classList.add('viewing');panel.showModal();
-    panel.querySelector('#swatches [aria-pressed=true]').scrollIntoView({block:'nearest'});
-  }
-  el('openCloset').onclick=open;
-  panel.onclose=()=>el('lobby').classList.remove('viewing');
-  el('closeCloset').onclick=()=>panel.close();
-  el('purchase').onclick=()=>{bag.use(kind,index);select();};
-  for(const b of panel.querySelectorAll('[data-kind]')) b.onclick=()=>{
-    kind=b.dataset.kind;index=bag.selected(kind);el('swatches').scrollTop=0;select();
-  };
-  selectWeapon.onchange=e=>{weapon=e.target.value;previewStart=performance.now()/1000;};
-  document.querySelectorAll('.paint').forEach(b=>b.onclick=()=>{bag.use('skin',Number(b.dataset.skin));update();});
-  window.addEventListener('storage',()=>{bag.read();if(panel.open) select();else update();});
-
   function effects(){
     if(!unlocked) return {};
     return {...settings(),aim:el('aimMode').value,assist:+el('assist').value,
@@ -152,12 +95,7 @@ export function collection({apply=()=>{},state=()=>({})}={}){
   update();
   return {
     bag,enabled:()=>unlocked,open:openAdmin,effects,
-    preview(t,prefs){
-      if(!panel.open) return null;
-      const draw=inHand?tryOn:displayItem;
-      return draw(Math.max(0,t-previewStart),innerWidth/innerHeight,kind,index,weapon,
-        innerWidth<=730&&innerHeight>=innerWidth,prefs);
-    },
+    preview,
     practice:()=>unlocked?p=>soloRules(p,effects()):null
   };
 }

@@ -1,12 +1,12 @@
-import {HZ,flat,point,siteAt,clear} from '../shared/arena.js?v=d3b44fc11456';
-import {spawn,eye,speed} from '../shared/movement.js?v=d3b44fc11456';
-import {catalog,item,newKit,ready,equip} from '../shared/equipment.js?v=d3b44fc11456';
+import {HZ,flat,point,siteAt,clear} from '../shared/arena.js?v=0e7a5606546f';
+import {spawn,eye,speed} from '../shared/movement.js?v=0e7a5606546f';
+import {catalog,item,newKit,ready,equip} from '../shared/equipment.js?v=0e7a5606546f';
 
 export const FREEZE=15*HZ, LIVE=115*HZ, ARMED=40*HZ, INTERMISSION=5*HZ;
 export const names=['Kite','Volt','Fable','Patch','Mars','Pixel','Echo','Finch','Lark','Glitch'];
 export const credit = (p,n) => {p.money=Math.min(16000,p.money+n);};
 export function player(id) {
-  return {id,team:id<5?0:1,name:names[id],bot:true,skin:id%2,ping:0,
+  return {id,team:id<5?0:1,name:names[id],bot:true,agent:id%4,skin:16+(id*61)%576,blade:12+(id*41)%288,ping:0,
     kills:0,deaths:0,assists:0,mvp:0,money:800,...spawn(id),...newKit()};
 }
 export function purchase(p,id,phase) {

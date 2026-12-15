@@ -1,10 +1,10 @@
-import {knifeArt} from './knives.js?v=d3b44fc11456';
-import {Mesh} from './mesh.js?v=d3b44fc11456';
-import {speed} from '../shared/movement.js?v=d3b44fc11456';
-import {clamp} from '../shared/arena.js?v=d3b44fc11456';
-import {knives} from '../shared/finishes.js?v=d3b44fc11456';
-import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=d3b44fc11456';
-import {emitter,glove,skins} from './gear-art.js?v=d3b44fc11456';
+import {faceplate,harness} from './suits.js?v=0e7a5606546f';
+import {knifeArt} from './knives.js?v=0e7a5606546f';
+import {Mesh} from './mesh.js?v=0e7a5606546f';
+import {speed} from '../shared/movement.js?v=0e7a5606546f';
+import {clamp} from '../shared/arena.js?v=0e7a5606546f';
+import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=0e7a5606546f';
+import {emitter,glove,skins,bladeTints} from './gear-art.js?v=0e7a5606546f';
 
 const dark='#121c29',cloth='#253244',plate='#485b73',edge='#728499',black='#080f19';
 const trim=['#ff6125','#13c6e7'], glow=['#ffd780','#93ffff'];
@@ -90,6 +90,7 @@ function torso(m,side,detail) {
 // backward and lateral motion have different foot paths without time-based slide.
 export function operator(m,p,t,show=false,detail=false) {
   const side=p.team,c=trim[side],run=clamp(speed(p)/5.9,0,1);
+  const style=[1,2,3].includes(p.agent)?p.agent:0;
   const phase=(p.travel||0)*2.56+p.id*Math.PI/5;
   const crouch=clamp((1.82-p.height)/.64,0,1);
   const breath=.006*Math.sin(t*2.5+p.id);
@@ -119,7 +120,9 @@ export function operator(m,p,t,show=false,detail=false) {
     });
   }
   m.local(0,bodyY+breath*.6,0,show?.35:0,-.06-crouch*.21-run*.12,roll,()=>{
-    const body=asset('suit'+side+detail,a=>torso(a,side,detail));
+    const body=asset('suit'+side+style+detail,a=>{
+      torso(a,side,detail);harness(a,style,c,glow[side],detail);
+    });
     if(crouch<.001) m.stamp(body);
     else {
       // Shorten the torso during crouching and retain a full-size helmet.
@@ -129,13 +132,15 @@ export function operator(m,p,t,show=false,detail=false) {
   });
   const headY=p.height-.17+breath+bob*.5;
   m.local(-roll*.59,headY,-.046-forward*.067,show?-.32+.075*Math.sin(t*.63):0,p.pitch*.79-(show?.18:.048),roll,()=>{
-    m.stamp(asset('helmet'+side+detail,a=>helmet(a,side,detail)),p.bubble?clamp(Number(p.bubble)||1,1,2.25):1);
+    m.stamp(asset('helmet'+side+style+detail,a=>{
+      helmet(a,side,detail);faceplate(a,style,c,glow[side],detail);
+    }),p.bubble?clamp(Number(p.bubble)||1,1,2.25):1);
   });
   const id=p.gun||'pip',spec=catalog[id]||catalog.pip;
   const reloading=p.state==='reload'?Math.sin(Math.PI*p.ticks/(spec.reload||112)):0;
   const inspect=p.state==='inspect'?Math.min(1,Math.max(0,1-p.ticks/INSPECT_TICKS)):0;
   const lift=Math.sin(Math.PI*inspect);
-  const cuff=id==='knife'?(knives[p.blade]||knives[0])[1]:skins[p.skin]||c;
+  const cuff=id==='knife'?(bladeTints[p.blade]||bladeTints[0]):skins[p.skin]||c;
   const aim=show?-1.16:-.135-.84*lift,vertical=show?.23+breath*1.6:clamp(p.pitch,-.85,.85)+reloading*.54;
   const center=show?[.088,chest-.17,-.379]:[.116,chest-.04+vertical*.28,-.428+Math.abs(vertical)*.056];
   const wrists=[];
@@ -172,10 +177,10 @@ export function operator(m,p,t,show=false,detail=false) {
 }
 
 const hero=new Mesh();
-export function showcase(t,team,skin,aspect) {
+export function showcase(t,team,skin,aspect,agent=0) {
   const z=-1.58;
   // Menu preview sits in camera space, separate from all gameplay geometry.
-  operator(hero.clear(),{x:aspect*.34,y:-1.19,z,yaw:Math.PI+.52,pitch:0,id:0,team,skin,
+  operator(hero.clear(),{x:aspect*.348,y:-1.18,z,yaw:Math.PI+.46+.076*Math.sin(t*.52),pitch:0,id:0,team,skin,agent,
     vx:0,vz:0,height:1.82,grounded:true,gun:team?'ion':'arc'},t,true,true);
   return hero;
 }

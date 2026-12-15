@@ -1,25 +1,26 @@
-import {preferences} from './preferences.js?v=d3b44fc11456';
-import {describe} from '../shared/party.js?v=d3b44fc11456';
-import {collection} from './collection.js?v=d3b44fc11456';
-import {showcase} from './operator.js?v=d3b44fc11456';
-import {mapId,angle,clamp,DT} from '../shared/arena.js?v=d3b44fc11456';
-import {eye} from '../shared/movement.js?v=d3b44fc11456';
-import {neutral} from '../shared/input.js?v=d3b44fc11456';
-import {graphics} from './gl.js?v=d3b44fc11456';
-import {yard} from './yard.js?v=d3b44fc11456';
-import {menuCam,scene,hand} from './models.js?v=d3b44fc11456';
-import {Prediction} from './prediction.js?v=d3b44fc11456';
-import {el,shop,board,update} from './hud.js?v=d3b44fc11456';
-import {enableAudio,play,volume} from './audio.js?v=d3b44fc11456';
+import {reward} from '../shared/finishes.js?v=0e7a5606546f';
+import {preferences} from './preferences.js?v=0e7a5606546f';
+import {describe} from '../shared/party.js?v=0e7a5606546f';
+import {collection} from './collection.js?v=0e7a5606546f';
+import {showcase} from './operator.js?v=0e7a5606546f';
+import {mapId,angle,clamp,DT} from '../shared/arena.js?v=0e7a5606546f';
+import {eye} from '../shared/movement.js?v=0e7a5606546f';
+import {neutral} from '../shared/input.js?v=0e7a5606546f';
+import {graphics} from './gl.js?v=0e7a5606546f';
+import {yard} from './yard.js?v=0e7a5606546f';
+import {menuCam,scene,hand} from './models.js?v=0e7a5606546f';
+import {Prediction} from './prediction.js?v=0e7a5606546f';
+import {el,shop,board,update} from './hud.js?v=0e7a5606546f';
+import {enableAudio,play,volume} from './audio.js?v=0e7a5606546f';
 
-import {roomMenu,mapSelect} from './lobby.js?v=d3b44fc11456';
-import {bindTouch} from './touch.js?v=d3b44fc11456';
+import {roomMenu,mapSelect} from './lobby.js?v=0e7a5606546f';
+import {bindTouch} from './touch.js?v=0e7a5606546f';
 
 const browserMode=document.documentElement.dataset.local==='true';
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1025;
 document.documentElement.classList.toggle('touch',touch);
 el('pad').hidden=!touch;
-const practiceModule=browserMode?import('./local.js?v=d3b44fc11456'):null;
+const practiceModule=browserMode?import('./local.js?v=0e7a5606546f'):null;
 let selectMap,closeRoom,online=false;
 let localSend=null,team=0,paused=false,dragLook=false;
 document.querySelectorAll('[data-team]').forEach(button=>button.onclick=()=>{
@@ -53,7 +54,7 @@ const inventory=collection({
     else if(browserMode&&!online) localSend?.({type:'partySettings',settings});
   }
 }),bag=inventory.bag;
-let earnedTimer;
+let earnedTimer,roundKills=0;
 let socket,net,render,shot=false,fireTap=false,slot=0,action='',yaw=0,pitch=0;
 let arrived=0,last=0,step=0,view=0,uiTime=0,menuTime=0,shopCash=-1;
 const fx={kick:0,hit:0,hurt:0,traces:[],sounds:[],notice:'',noticeUntil:0};
@@ -179,11 +180,24 @@ function receive(msg) {
   el('phaseActions').hidden=msg.phase!=='freeze'||!(touch||dragLook);
   const prev=net.state;
   const gained=bag.score(msg,!prev);
+  if(!prev||prev.number!==msg.number){
+    roundKills=0;el('medal').hidden=true;el('earned').hidden=true;
+  }
   if(gained) {
+    roundKills+=gained/reward;
+    if(settings.medals){
+      const streak=['','ELIMINATION','DOUBLE','TRIPLE','QUAD','ACE'];
+      const medal=el('medal');
+      el('medalCount').textContent=roundKills;
+      el('medalText').textContent=streak[Math.min(5,roundKills)];
+      medal.hidden=false;
+      if(settings.motion>0)medal.animate?.([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{duration:180});
+      play({type:'medal',count:roundKills},msg.me);
+    }
     el('earned').textContent='+'+gained+' PT  ·  '+bag.coins+' PT';
     el('balance').textContent=bag.coins+' PT';
     el('earned').hidden=false;
-    clearTimeout(earnedTimer);earnedTimer=setTimeout(()=>el('earned').hidden=true,1950);
+    clearTimeout(earnedTimer);earnedTimer=setTimeout(()=>{el('earned').hidden=true;el('medal').hidden=true;},1950);
   }
   el('matchAdmin').hidden=!inventory.enabled();
   el('partyHUD').hidden=!msg.party;
@@ -274,7 +288,7 @@ function frame(now) {
     if ((!covered&&now-menuTime>50)||!menuTime) {
       const t=now/1000;
       const preview=inventory.preview(t,settings);
-      render(menuCam(t),null,preview||(innerWidth>730?showcase(t,team,bag.selected('skin'),innerWidth/innerHeight):null),settings);
+      render(menuCam(t),null,preview||(innerWidth>730?showcase(t,team,bag.selected('skin'),innerWidth/innerHeight,bag.agent):null),settings);
       menuTime=now;
     }
     return;
@@ -291,7 +305,7 @@ function frame(now) {
   const p=s.watch||net.local;
   fx.kick*=Math.exp(-elapsed*13);
   fx.sounds=fx.sounds.filter(e=>now-e.time<650);
-  fx.traces=fx.traces.filter(e=>now-e.time<(e.spark?320:80));
+  fx.traces=fx.traces.filter(e=>now-e.time<(e.spark?320:230));
   const cam={...eye(p),yaw:s.watch?p.yaw:yaw,pitch:(s.watch?p.pitch:pitch)+fx.kick*.019*settings.motion/100,
     fov:[settings.fov*Math.PI/180,.58,.255][p.zoom]};
   render(cam,scene(s,p,now/1000,fx.traces),p.alive?hand(p,now/1000,fx.kick,settings,step/DT):null,settings);

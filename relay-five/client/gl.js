@@ -1,4 +1,5 @@
-import {walls} from '../shared/arena.js?v=d3b44fc11456';
+import {coating} from './patterns.js?v=0e7a5606546f';
+import {walls} from '../shared/arena.js?v=0e7a5606546f';
 // One directional depth map, simple procedural materials, atmospheric sky and fog.
 const textureNoise=`
 float hash(vec2 p){
@@ -47,6 +48,7 @@ uniform float clock,flourish,energy;
 out vec4 col;
 ${projection}
 ${textureNoise}
+${coating}
 uniform highp sampler2D floorLight;
 float shade(){
   vec3 uv=sunSpace(p+n*.022)*.5+.5;
@@ -64,7 +66,8 @@ void main(){
   float key=max(0.,dot(light,n))*exposure;
   float rim=1.-clamp(abs(dot(n,dir)),0.,1.);
   vec3 base=tint;
-  if(material>=10. && material<=23.) {
+  if(material>=24.) base=coat(tint.xy,material,rim,clock);
+  else if(material>=10. && material<=23.) {
     vec2 uv=tint.xy*18.;
     float wave=sin(1.8*uv.x+1.3*uv.y+1.4*sin(2.4*uv.y));
     float marble=noise2(uv*.8)+.33*noise2(uv*3.3);
@@ -221,7 +224,7 @@ void main(){
 const skyFragment=`#version 300 es
 precision highp float;
 in vec2 uv;
-uniform float theme,daylight;
+uniform float theme,daylight,clock,studio;
 uniform mat3 camera;
 uniform vec2 scale;
 out vec4 col;
@@ -236,6 +239,36 @@ float stars(vec2 p,float density){
   float radius=.025+.055*hash(cell+3.7);
   float disc=exp(-dot(r,r)/(radius*radius));
   return step(1.-density,b)*(disc+.11*exp(-dot(r,r)*23.));
+}
+// Project a lit sphere and a tilted annulus onto the celestial dome.
+vec3 orbit(vec3 sky,vec3 ray){
+  vec3 center=normalize(vec3(-.39,.412,-.87));
+  float front=dot(center,ray);
+  if(front<.9)return sky;
+  vec3 right=normalize(cross(center,vec3(0.,1.,0.))),up=cross(right,center);
+  vec2 p=vec2(dot(right,ray),dot(up,ray))/.132;
+  p=mat2(.941,-.338,.338,.941)*p;
+  float r=length(p),ring=length(vec2(p.x,p.y*4.3));
+  vec3 tint=theme==2.?vec3(.18,.91,.95):theme==1.?vec3(1.,.49,.27):vec3(.61,.47,1.);
+  vec3 halo=vec3(.44,.71,1.);
+  sky+=tint*.31*exp(-3.7*abs(r-1.));
+  if(r<1.){
+    float z=sqrt(max(0.,1.-r*r));
+    vec3 normal=vec3(p,z);
+    float f=noise2(p*vec2(2.,10.)+.07*clock);
+    float belt=.5+.5*sin(29.*p.y+4.*f+.9*z);
+    float day=smoothstep(-.19,.79,dot(normal,normalize(vec3(-.8,.43,.09))));
+    vec3 planet=vec3(.064,.052,.174)+tint*day*(.36+.43*f+.19*belt);
+    planet+=mix(halo,vec3(.96,.89,1.),day)*pow(1.-z,2.48);
+    sky=mix(sky,planet,1.-smoothstep(.978,1.,r));
+  }
+  if((p.y<.0||r>1.)&&ring>1.15&&ring<2.14){
+    float bands=.35+.23*sin(ring*66.)+.13*sin(ring*143.);
+    float opacity=(.37+bands)*(1.-smoothstep(1.8,2.14,ring))*smoothstep(1.15,1.34,ring);
+    opacity*=smoothstep(.021,.046,abs(ring-1.66));
+    sky=mix(sky,tint*.79+halo*.44,opacity);
+  }
+  return sky;
 }
 vec3 galaxy(vec3 d) {
   vec2 p=d.xz/(1.05+max(-.1,d.y));
@@ -256,10 +289,24 @@ vec3 galaxy(vec3 d) {
   float sparks=stars(p*107.,.19)*.91+stars(p*263.,.33)*.66+stars(p*52.,.055)*1.45;
   vec3 light=mix(vec3(.57,.78,1.),vec3(1.,.88,.72),noise2(uv*6.));
   sky+=light*(sparks+band*dust*wisps*pow(hash(floor(p*910.)),11.)*1.5);
-  return sky+vec3(.11,.085,.13)*exp(-7.*abs(d.y));
+  // A faint meteor crosses the sky in world space, well above the arena.
+  float progress=fract(clock/11.);
+  vec2 pos=p-vec2(-.47+progress*3.6,-.51-progress*1.25);
+  float streak=exp(-abs(pos.y+.347*pos.x)*1150.)*exp(-abs(pos.x)*19.)*step(pos.x,0.);
+  sky+=vec3(.64,.91,1.)*streak*smoothstep(.23,.4,d.y);
+  return orbit(sky+vec3(.11,.085,.13)*exp(-7.*abs(d.y)),d);
 }
 void main(){
   vec3 d=normalize(transpose(camera)*vec3(uv/scale,-1.));
+  if(studio>.5){
+    vec2 q=uv-vec2(studio>1.5?0.:.45,studio>1.5?.64:.18);
+    float glow=exp(-dot(q*vec2(1.91,1.62),q*vec2(1.91,1.62)));
+    vec3 field=vec3(.029,.047,.113)+glow*vec3(.148,.18,.276);
+    field+=.28*stars(uv*vec2(47.,33.),.094);
+    float line=abs(length(q*vec2(1.65,1.))-.49);
+    field+=vec3(.062,.078,.12)*exp(-220.*line);
+    col=vec4(field,1.);return;
+  }
   if(daylight<.5){col=vec4(galaxy(d),1.);return;}
   vec3 c=mix(vec3(.91,.89,.79),vec3(.22,.59,.82),smoothstep(-.06,.68,d.y));
   if(theme==1.) c=mix(vec3(1.,.8,.51),vec3(.64,.24,.35),smoothstep(-.1,.62,d.y));
@@ -406,9 +453,12 @@ void main(){col=vec4(1.);}`);
     gl.uniform1f(gl.getUniformLocation(world,'clock'),(now/1000)%3600);
     gl.uniform1f(gl.getUniformLocation(world,'flourish'),model?.progress||0);
     gl.uniform1f(gl.getUniformLocation(world,'energy'),(settings.intensity??85)/100);
-    draw(1);
+    if(!model?.studio)draw(1);
     if (scene) draw(1,scene);
-    view(sky,cam.fov);gl.drawArrays(gl.TRIANGLES,0,3);
+    view(sky,cam.fov);
+    gl.uniform1f(gl.getUniformLocation(sky,'clock'),(now/1000)%3600);
+    gl.uniform1f(gl.getUniformLocation(sky,'studio'),model?.studio?(w<h?2:1):0);
+    gl.drawArrays(gl.TRIANGLES,0,3);
     if (model) {
       gl.clear(gl.DEPTH_BUFFER_BIT);view(world,Math.max(1.18,2*Math.atan(.61*h/w)),true);draw(2,model);
     }

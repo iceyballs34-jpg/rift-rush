@@ -1,5 +1,5 @@
-import {passbook,publicEndpoint} from './relay.js?v=d3b44fc11456';
-import {validCode} from './codes.js?v=d3b44fc11456';
+import {passbook,publicEndpoint} from './relay.js?v=0e7a5606546f';
+import {validCode} from './codes.js?v=0e7a5606546f';
 
 // Each open game has one temporary ID. Only queue state, public keys and
 // expiration data are advertised. An invitation never contains a player's name.
@@ -26,7 +26,7 @@ export function nextGroup(players,mode) {
 export function directory({draw,match,channel='v6',Socket=WebSocket,now=Date.now}) {
   const others=new Map();
   let book,me,ws,connected=false,stopped=false,retry,timer,lastSent=0;
-  let forming,signature='',stable=0,attempt=0,reading=false,lastReply=0;
+  let forming,signature='',stable=0,attempt=0,reading=false,lastReply=0,pendingHello=false;
   const roster=()=>[me,...others.values()];
   function render(){
     draw({connected,mode:me?.mode,players:connected?roster():[],id:me?.id,since:me?.joined});
@@ -37,7 +37,7 @@ export function directory({draw,match,channel='v6',Socket=WebSocket,now=Date.now
   }
   function announce(hello=false) {
     if(!connected) return;
-    lastSent=now();
+    lastSent=now();pendingHello=false;
     send({...me,hello});
   }
   function state(mode,lead=false) {
@@ -89,13 +89,19 @@ export function directory({draw,match,channel='v6',Socket=WebSocket,now=Date.now
     if(![...modes,'link','game','idle'].includes(p.mode)||!Number.isSafeInteger(p.joined)||
         p.joined<0||(!others.has(p.id)&&others.size>=499)) return;
     others.set(p.id,{id:p.id,mode:p.mode,lead:p.lead===true,joined:p.joined,seen:now()});
-    if(p.hello===true&&now()-lastReply>700){lastReply=now();announce();}
+    // Coalesce bursts of arrivals, but remember the final one. A new tab
+    // cannot see the response that was broadcast before it connected.
+    if(p.hello===true){
+      pendingHello=true;
+      if(now()-lastReply>=700){lastReply=now();announce();}
+    }
   }
   function step() {
     if(!connected) return;
     const time=now(),waiting=modes.includes(me.mode);
     for(const [id,p] of others) if(time-p.seen>(modes.includes(p.mode)?12000:25000)) others.delete(id);
-    if(time-lastSent>=(waiting?2500:8000)) announce();
+    if(pendingHello&&time-lastReply>=700){lastReply=time;announce();}
+    else if(time-lastSent>=(waiting?2500:8000)) announce();
     if(forming&&time-forming.at>=2300) {
       for(const p of forming.packets) if(others.get(p.to)?.mode!=='link') send(p);
       forming.at=time;

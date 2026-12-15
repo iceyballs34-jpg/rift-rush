@@ -1,6 +1,6 @@
-import {wraps} from '../shared/finishes.js?v=d3b44fc11456';
-import {Mesh} from './mesh.js?v=d3b44fc11456';
-import {catalog} from '../shared/equipment.js?v=d3b44fc11456';
+import {wraps,knives} from '../shared/finishes.js?v=0e7a5606546f';
+import {Mesh} from './mesh.js?v=0e7a5606546f';
+import {catalog} from '../shared/equipment.js?v=0e7a5606546f';
 
 // Art dimensions for the fictional equipment. The same mesh is used for the
 // first person view, the opponent's hands, the lobby and dropped pickups.
@@ -12,7 +12,14 @@ const designs={
 };
 const dark='#182231',graphite='#344359',ink='#0b101c',steel='#a5b7c5',light='#6cfff5',ivory='#fff6d8';
 const cache=new Map();
-export const skins=wraps.map(v=>v[1]);
+// A palette can be shared by 24 patterns. Carry its material ID separately
+// from RGB so color equality never collapses two different finishes.
+function paint(hex,id) {
+  const tint=hex.slice(1).match(/../g).map(v=>parseInt(v,16)/255);
+  tint.coat=id;return tint;
+}
+export const skins=wraps.map((v,i)=>paint(v[1],i));
+export const bladeTints=knives.map(v=>paint(v[1],v[6]??0));
 
 export const sizeOf=id=>designs[id]?.[0]||.26;
 function build(id,c,detail) {
@@ -113,9 +120,46 @@ function build(id,c,detail) {
       }
     }
   }
+  // Signature cuts and illuminated power cells vary by frame. The bevels
+  // cast their own highlights during a turntable or first-person inspection.
+  for(const side of [-1,1]){
+    const sx=side*w*.576,tiny=small?.65:1;
+    const crestZ=z+length*(small?.37:.51);
+    m.local(sx,.012,crestZ,side*Math.PI*.5,0,0,()=>{
+      m.tube(0,0,0,.052*tiny,.016,ink,'z',8,6);
+      m.tube(0,0,-.009,.041*tiny,.006,c,'z',12,3);
+      m.tube(0,0,-.014,.034*tiny,.008,dark,'z',12,6);
+      for(let i=0;i<3;i++)m.local(0,0,-.02,0,0,i*2.094,()=>{
+        block(.012*tiny,.006*tiny,0,.016*tiny,.006*tiny,.004,ivory,3);
+      });
+    });
+    if(!detail)continue;
+    if(style===0){
+      m.local(sx,.033,z+length*.23,0,-.22,0,()=>{
+        panel(0,0,0,.018,.035,length*.31,ink,6);
+        block(side*.011,0,0,.003,.012,length*.27,c,3);
+        for(let i=-1;i<=1;i++)block(.012*side,0,i*.032,.005,.024,.007,dark,6);
+      });
+    }else if(style===1){
+      for(let i=0;i<3;i++){
+        m.local(sx,.043,z+length*(.13+i*.085),0,-.45,0,()=>{
+          panel(0,0,0,.024,.088-.012*i,.027,shell,5);
+          block(side*.014,.014,0,.004,.037,.006,light,3);
+        });
+      }
+    }else if(style===2){
+      m.tube(sx,.049,z+length*.19,.023,length*.29,c,'z',10,3);
+      for(let i=0;i<=3;i++)m.tube(sx,.049,z+length*(.058+.087*i),.028,.012,ink,'z',10,6);
+    }else{
+      for(let i=0;i<2;i++)m.local(sx,.001,z+length*(.18+.066*i),0,.22,0,()=>{
+        panel(0,0,0,.024,.107,.024,graphite,6);
+        block(.013*side,.004,0,.004,.076,.009,c,3);
+      });
+    }
+  }
   // Retain object-space coordinates on coated panels so patterns move with
   // the model, even when it is inspected or carried by a remote player.
-  const wrap=skins.indexOf(c);
+  const wrap=c.coat??0;
   if(wrap>=2){
     const a=m.data;
     for(let j=0;j<a.length;j+=10){
@@ -130,9 +174,15 @@ function build(id,c,detail) {
 }
 export function emitter(m,id,c,reload=0,flash=false,detail=true,scale=1) {
   if(!Object.hasOwn(designs,id)) return;
-  const key=id+c+detail;
-  if(!cache.has(key)) cache.set(key,build(id,c,detail));
-  m.stamp(cache.get(key),scale);
+  const key=id+':'+(c.coat??c)+':'+detail;
+  // A bounded LRU prevents scrolling through the catalog from retaining
+  // hundreds of buffers. Active players reuse their meshes every frame.
+  let mesh=cache.get(key);
+  if(mesh)cache.delete(key);
+  else mesh=build(id,c,detail);
+  if(cache.size>=24)cache.delete(cache.keys().next().value);
+  cache.set(key,mesh);
+  m.stamp(mesh,scale);
   if(catalog[id].slot===1&&id!=='surge') {
     m.local(0,(-.142-reload*.245)*scale,-.088*scale,0,-.16,0,()=>{
       m.bevel(0,0,0,.079*scale,.193*scale,.103*scale,graphite,5);
@@ -151,7 +201,7 @@ export function emitter(m,id,c,reload=0,flash=false,detail=true,scale=1) {
 // shader can use the same pattern coordinates as the selected wrap without
 // sliding over the knuckles while the hand turns.
 function coatTrim(m,first,c){
-  const index=skins.indexOf(c);
+  const index=c.coat??0;
   if(index<2) return;
   const v=m.data,[x,y,z]=m.base,r=m.m;
   for(let j=first;j<v.length;j+=10){
