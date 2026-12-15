@@ -1,10 +1,10 @@
-import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js';
-import {move,eye} from '../shared/movement.js';
-import {act,beam,trace,equip,equipped,catalog} from '../shared/equipment.js';
-import {neutral} from '../shared/input.js';
-import {advanceRound,player,resetMatch} from './rounds.js';
-import {think} from './bots.js';
-import {effects,launch,damage} from './effects.js';
+import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=cf631f0238fa';
+import {move,eye} from '../shared/movement.js?v=cf631f0238fa';
+import {act,beam,trace,equip,equipped,catalog} from '../shared/equipment.js?v=cf631f0238fa';
+import {neutral} from '../shared/input.js?v=cf631f0238fa';
+import {advanceRound,player,resetMatch} from './rounds.js?v=cf631f0238fa';
+import {think} from './bots.js?v=cf631f0238fa';
+import {effects,launch,damage} from './effects.js?v=cf631f0238fa';
 
 export function game(arena,duel=false) {
   useMap(arena,duel);

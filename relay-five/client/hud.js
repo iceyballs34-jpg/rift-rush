@@ -1,6 +1,6 @@
-import {maps,sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js';
-import {eye} from '../shared/movement.js';
-import {catalog,equipped,scatter} from '../shared/equipment.js';
+import {maps,sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js?v=cf631f0238fa';
+import {eye} from '../shared/movement.js?v=cf631f0238fa';
+import {catalog,equipped,scatter} from '../shared/equipment.js?v=cf631f0238fa';
 
 export const el=id=>document.getElementById(id);
 const html=(id,v)=>{if (el(id).innerHTML!==v) el(id).innerHTML=v;};

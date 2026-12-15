@@ -1,22 +1,22 @@
-import {showcase} from './operator.js';
-import {mapId,angle,clamp,DT} from '../shared/arena.js';
-import {eye} from '../shared/movement.js';
-import {neutral} from '../shared/input.js';
-import {graphics} from './gl.js';
-import {yard} from './yard.js';
-import {menuCam,scene,hand} from './models.js';
-import {Prediction} from './prediction.js';
-import {el,shop,board,update} from './hud.js';
-import {enableAudio,play,volume} from './audio.js';
+import {showcase} from './operator.js?v=cf631f0238fa';
+import {mapId,angle,clamp,DT} from '../shared/arena.js?v=cf631f0238fa';
+import {eye} from '../shared/movement.js?v=cf631f0238fa';
+import {neutral} from '../shared/input.js?v=cf631f0238fa';
+import {graphics} from './gl.js?v=cf631f0238fa';
+import {yard} from './yard.js?v=cf631f0238fa';
+import {menuCam,scene,hand} from './models.js?v=cf631f0238fa';
+import {Prediction} from './prediction.js?v=cf631f0238fa';
+import {el,shop,board,update} from './hud.js?v=cf631f0238fa';
+import {enableAudio,play,volume} from './audio.js?v=cf631f0238fa';
 
-import {roomMenu,mapSelect} from './lobby.js';
-import {bindTouch} from './touch.js';
+import {roomMenu,mapSelect} from './lobby.js?v=cf631f0238fa';
+import {bindTouch} from './touch.js?v=cf631f0238fa';
 
 const browserMode=document.documentElement.dataset.local==='true';
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1025;
 document.documentElement.classList.toggle('touch',touch);
 el('pad').hidden=!touch;
-const practiceModule=browserMode?import('./local.js'):null;
+const practiceModule=browserMode?import('./local.js?v=cf631f0238fa'):null;
 let selectMap,closeRoom,online=false;
 let localSend=null,team=0,paused=false,dragLook=false;
 document.querySelectorAll('[data-team]').forEach(button=>button.onclick=()=>{

@@ -1,9 +1,9 @@
-import {operator} from './operator.js';
-import {emitter,sleeve,glove,sizeOf} from './gear-art.js';
-import {maps,mapId} from '../shared/arena.js';
-import {Mesh} from './mesh.js';
-import {speed} from '../shared/movement.js';
-import {catalog,equipped} from '../shared/equipment.js';
+import {operator} from './operator.js?v=cf631f0238fa';
+import {emitter,sleeve,glove,sizeOf} from './gear-art.js?v=cf631f0238fa';
+import {maps,mapId} from '../shared/arena.js?v=cf631f0238fa';
+import {Mesh} from './mesh.js?v=cf631f0238fa';
+import {speed} from '../shared/movement.js?v=cf631f0238fa';
+import {catalog,equipped} from '../shared/equipment.js?v=cf631f0238fa';
 
 
 const dark='#15212f',metal='#344358',rubber='#0c141e',white='#e6e8e3',mint='#36ffd1';

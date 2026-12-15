@@ -1,8 +1,8 @@
-import {Mesh} from './mesh.js';
-import {speed} from '../shared/movement.js';
-import {clamp} from '../shared/arena.js';
-import {catalog} from '../shared/equipment.js';
-import {emitter,glove,skins} from './gear-art.js';
+import {Mesh} from './mesh.js?v=cf631f0238fa';
+import {speed} from '../shared/movement.js?v=cf631f0238fa';
+import {clamp} from '../shared/arena.js?v=cf631f0238fa';
+import {catalog} from '../shared/equipment.js?v=cf631f0238fa';
+import {emitter,glove,skins} from './gear-art.js?v=cf631f0238fa';
 
 const dark='#121c29',cloth='#253244',plate='#485b73',edge='#728499',black='#080f19';
 const trim=['#ff6125','#13c6e7'], glow=['#ffd780','#93ffff'];

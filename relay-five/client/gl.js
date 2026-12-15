@@ -1,4 +1,4 @@
-import {walls} from '../shared/arena.js';
+import {walls} from '../shared/arena.js?v=cf631f0238fa';
 // One directional depth map, simple procedural materials, atmospheric sky and fog.
 const textureNoise=`
 float hash(vec2 p){

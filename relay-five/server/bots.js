@@ -1,8 +1,8 @@
-import {walls,overlaps,flat,clear,sites,siteAt,angle,clamp,interval} from '../shared/arena.js';
-import {eye,speed} from '../shared/movement.js';
-import {equipped,catalog} from '../shared/equipment.js';
-import {neutral} from '../shared/input.js';
-import {purchase} from './rounds.js';
+import {walls,overlaps,flat,clear,sites,siteAt,angle,clamp,interval} from '../shared/arena.js?v=cf631f0238fa';
+import {eye,speed} from '../shared/movement.js?v=cf631f0238fa';
+import {equipped,catalog} from '../shared/equipment.js?v=cf631f0238fa';
+import {neutral} from '../shared/input.js?v=cf631f0238fa';
+import {purchase} from './rounds.js?v=cf631f0238fa';
 
 // Reusable breadth-first distance fields over a one-metre navigation grid.
 let gridWalls;

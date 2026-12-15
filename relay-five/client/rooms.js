@@ -1,7 +1,7 @@
-import {backup,route} from './relay.js';
-import {Room,VERSION} from '../server/room.js';
-import {maps} from '../shared/arena.js';
-import {catalog} from '../shared/equipment.js';
+import {backup,route} from './relay.js?v=cf631f0238fa';
+import {Room,VERSION} from '../server/room.js?v=cf631f0238fa';
+import {maps} from '../shared/arena.js?v=cf631f0238fa';
+import {catalog} from '../shared/equipment.js?v=cf631f0238fa';
 
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const token=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>alphabet[v%32]).join('');
@@ -41,7 +41,7 @@ let loaded;
 function library() {
   if (!loaded) loaded=new Promise((resolve,reject)=>{
     const el=document.createElement('script');
-    el.src=new URL('../vendor/peerjs.min.js',import.meta.url).href;
+    el.src=new URL('../vendor/peerjs.min.js?v=cf631f0238fa',import.meta.url).href;
     el.onload=()=>window.Peer?resolve(window.Peer):reject(Error('WebRTC unavailable'));
     el.onerror=()=>reject(Error('Peer library unavailable'));
     document.head.append(el);

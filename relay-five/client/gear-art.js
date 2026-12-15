@@ -1,5 +1,5 @@
-import {Mesh} from './mesh.js';
-import {catalog} from '../shared/equipment.js';
+import {Mesh} from './mesh.js?v=cf631f0238fa';
+import {catalog} from '../shared/equipment.js?v=cf631f0238fa';
 
 // Art dimensions for the fictional equipment. The same mesh is used for the
 // first person view, the opponent's hands, the lobby and dropped pickups.

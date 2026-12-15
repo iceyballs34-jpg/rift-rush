@@ -1,7 +1,7 @@
-import {architecture} from './architecture.js';
-import {landscape} from './landmarks.js';
-import {Mesh} from './mesh.js';
-import {walls,sites,mapId,duelMap} from '../shared/arena.js';
+import {architecture} from './architecture.js?v=cf631f0238fa';
+import {landscape} from './landmarks.js?v=cf631f0238fa';
+import {Mesh} from './mesh.js?v=cf631f0238fa';
+import {walls,sites,mapId,duelMap} from '../shared/arena.js?v=cf631f0238fa';
 
 const white='#fff4d7', ink='#233444', rail='#273c4a', zinc='#778b8e';
 const gold='#ffc449', red='#f15323', sea='#077e86';

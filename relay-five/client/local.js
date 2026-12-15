@@ -1,8 +1,8 @@
 // For static web hosting. Use the same authoritative game rules, in this tab.
 // Advance once per fixed client input tick, so backgrounding cannot burn a round.
-import {game,tick,snapshot} from '../server/game.js';
-import {purchase} from '../server/rounds.js';
-import {sanitize} from '../shared/input.js';
+import {game,tick,snapshot} from '../server/game.js?v=cf631f0238fa';
+import {purchase} from '../server/rounds.js?v=cf631f0238fa';
+import {sanitize} from '../shared/input.js?v=cf631f0238fa';
 
 export function practice(join,deliver) {
   const g=game(join.arena), id=join.team===1?5:0, p=g.players[id];
