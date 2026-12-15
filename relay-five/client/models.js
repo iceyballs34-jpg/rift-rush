@@ -1,3 +1,4 @@
+import {maps,mapId} from '../shared/arena.js';
 import {Mesh} from './mesh.js';
 import {hitboxes,speed} from '../shared/movement.js';
 import {catalog,equipped} from '../shared/equipment.js';
@@ -7,7 +8,10 @@ const dark='#15212f',metal='#344358',rubber='#0c141e',white='#e6e8e3',mint='#36f
 const accent=['#ff632f','#42dbf1'], team=['#ff712c','#2cceee'];
 const kinds={frag:'#ff963a',smoke:'#a0afbe',flash:'#ffec7c',fire:'#ff5033',core:'#fcac23'};
 const tau=2*Math.PI;
-export const menuCam=t=>({x:-11.75,y:3.48,z:1.21,yaw:-.94+.015*Math.sin(t*.16),pitch:.05,fov:1.17});
+export function menuCam(t) {
+  const [x,y,z,yaw,pitch]=maps[mapId].view;
+  return {x,y,z,yaw:yaw+.015*Math.sin(t*.16),pitch,fov:1.17};
+}
 function avatar(m,p) {
   const [head,body,legs]=hitboxes(p);
   const color=team[p.team], yaw=p.yaw;
@@ -68,9 +72,11 @@ function blade(m,c) {
 }
 // Fictional sports emitters, with a contrasting inlaid finish and luminous charge rail.
 function emitter(m,id,c,reload,flash) {
-  const small=catalog[id].slot===2, long=id==='lens';
-  const length=small?.265:long?.64:id==='zip'?.39:.51;
-  const nose=-length*.71, back=length*.29, shell=id==='ion'||id==='nova'?white:metal;
+  const small=catalog[id].slot===2, long=!!catalog[id].zoom;
+  const length=({pip:.265,dash:.226,pulse:.303,nova:.326,zip:.39,wisp:.36,
+    surge:.424,comet:.485,arc:.51,ion:.49,forge:.57,glint:.56,orbit:.58,lens:.64})[id];
+  const nose=-length*.71, back=length*.29, shell=({ion:white,nova:white,dash:'#547884',pulse:'#493f76',
+    surge:'#596754',wisp:'#697a94',comet:'#34777b',forge:'#8a4d36',glint:'#a7cfe8',orbit:'#524781'})[id]||metal;
   const b=(...a)=>m.box(...a);
   b(0,0,-length*.21,.115,.123,length,dark);
   b(0,.03,-length*.21,.119,.071,length+.005,shell);
@@ -85,6 +91,18 @@ function emitter(m,id,c,reload,flash) {
     for (let i=0;i<6;i++) b(.061*k,.032,nose+.045+i*.023,.006,.032,.01,dark);
   }
   b(0,.074,nose+.032,.013,.021,.02,c,3);
+  if (['pulse','comet','orbit'].includes(id)) {
+    for(let i=0;i<3;i++) b(-.061,.031,back-.043-i*.026,.008,.035,.012,mint,3);
+  }
+  if (id==='dash'||id==='wisp') {
+    b(0,.074,-.067,.088,.015,.104,shell);
+    b(0,.082,-.067,.026,.005,.09,c,4);
+  }
+  if (id==='nova'||id==='forge') {
+    b(0,.006,nose+.056,.133,.145,.108,shell);
+    b(0,.01,nose+.04,.136,.035,.088,c,4);
+  }
+  if (id==='surge') m.tube(0,-.133,-.104,.105,.15,metal,'z',12);
   if (!small) {
     b(0,.067,-.082,.068,.022,.28,rubber);
     for (let i=0;i<13;i++) b(0,.082,.04-i*.02,.075,.009,.012,metal);
@@ -96,7 +114,8 @@ function emitter(m,id,c,reload,flash) {
     m.tube(0,0,nose-.131,.041,.064,dark,'z');
     m.tube(0,0,nose-.151,.043,.016,c,'z',12,4);
     if (long) {
-      m.tube(0,.156,-.04,.08,.34,dark,'z');
+      m.tube(0,.156,-.04,.08,id==='glint'?.27:.34,dark,'z');
+      m.tube(0,.156,.084,.085,.021,shell,'z');
       m.tube(0,.156,.134,.063,.012,'#117b8a','z',16,4);
       m.tube(0,.156,.142,.046,.012,'#0b263b','z',16);
     }

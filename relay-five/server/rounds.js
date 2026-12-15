@@ -32,7 +32,7 @@ export function purchase(p,id,phase) {
 }
 export function startRound(g) {
   g.number++; g.phase='freeze'; g.left=FREEZE;
-  g.reason=''; g.winner=null; g.bomb=null;
+  g.reason=''; g.star=''; g.winner=null; g.bomb=null;
   g.drops=[]; g.fields=[]; g.projectiles=[]; g.feed=[]; g.history=[];
   g.events=[];
   for (const p of g.players) {

@@ -1,4 +1,4 @@
-import {clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js';
+import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js';
 import {move,eye} from '../shared/movement.js';
 import {act,beam,trace,equip,equipped,catalog} from '../shared/equipment.js';
 import {neutral} from '../shared/input.js';
@@ -6,8 +6,9 @@ import {advanceRound,player,resetMatch} from './rounds.js';
 import {think} from './bots.js';
 import {effects,launch,damage} from './effects.js';
 
-export function game() {
-  const g={tick:0,players:Array.from({length:10},(_,id)=>player(id))};
+export function game(arena) {
+  useMap(arena);
+  const g={arena:mapId,tick:0,players:Array.from({length:10},(_,id)=>player(id))};
   resetMatch(g);
   return g;
 }
@@ -104,7 +105,7 @@ export function snapshot(g,id,ack) {
   });
   const carrier=!me.team&&team.find(t=>t.alive&&t.inv[5]);
   const {tick,phase,left,number,score,bomb,fields,projectiles,winner,reason,star}=g;
-  return {tick,phase,left,number,score,bomb,fields,projectiles,winner,reason,star,
+  return {arena:g.arena,tick,phase,left,number,score,bomb,fields,projectiles,winner,reason,star,
     carrier:carrier?point(carrier):null,ack,me:privateState(me),watch:pov===me?null:privateState(pov),events,radar,
     players:visible.map(p=>({...pose(p),team:p.team,skin:p.skin,gun:equipped(p).id})),
     board:g.players.map(row),feed:g.feed.filter(e=>tick-e.at<330),

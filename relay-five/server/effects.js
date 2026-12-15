@@ -1,6 +1,6 @@
 import {HZ,DT,distance,dot,clamp,clear,direction,point,along,contains,walls,overlaps} from '../shared/arena.js';
 import {eye} from '../shared/movement.js';
-import {newKit,ready} from '../shared/equipment.js';
+import {newKit,ready,catalog} from '../shared/equipment.js';
 import {credit} from './rounds.js';
 
 export function damage(g,p,source,id,amount,info={}) {
@@ -17,7 +17,7 @@ export function damage(g,p,source,id,amount,info={}) {
   p.deaths++; p.alive=false;p.work=0;p.task='';
   if (source!==p) {
     source.kills++;source.points++;
-    credit(source,id==='knife'?900:id==='zip'?550:300);
+    credit(source,id==='knife'?900:catalog[id]?.group==='SMGs'?550:300);
   }
   for (const [key,n] of Object.entries(p.damageBy)) {
     const a=g.players[key];

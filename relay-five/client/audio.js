@@ -33,7 +33,7 @@ export function play(e,p) {
     pan=clamp(((e.at.x-p.x)*Math.cos(p.yaw)+(e.at.z-p.z)*Math.sin(p.yaw))/(d||1),-1,1);
   }
   if (e.type==='shot') {
-    const f=({arc:215,ion:310,lens:125,pip:385,nova:240,zip:412,knife:685})[e.id]||240;
+    const f=({arc:215,ion:310,lens:125,pip:385,nova:240,zip:412,knife:685,dash:530,pulse:620,wisp:455,surge:165,comet:358,forge:172,glint:291,orbit:255})[e.id]||240;
     tone(f,58,.17,gain,pan,'triangle');tone(f*2,82,.068,gain*.26,pan,'sawtooth');
   }
   if (e.type==='step') tone(119,36,.1,gain*.64,pan,'triangle');

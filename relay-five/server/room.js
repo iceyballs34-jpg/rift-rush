@@ -1,0 +1,95 @@
+// The same fixed-tick rules as the dedicated server, hosted by one browser.
+// Only sanitized player commands enter the simulation. Joining never respawns a seat.
+import {game,tick,snapshot} from './game.js';
+import {names,purchase} from './rounds.js';
+import {sanitize,neutral} from '../shared/input.js';
+
+export const VERSION=2;
+export class Room {
+  seats=new Map();
+  started=false;
+  constructor(arena) {
+    this.g=game(arena);
+  }
+  add(key,join,send) {
+    if (this.seats.has(key)||this.seats.size>=10) return false;
+    const bots=this.g.players.filter(p=>p.bot);
+    const attackOpen=bots.filter(t=>!t.team).length;
+    const balanced=attackOpen>=bots.length-attackOpen?0:1;
+    const side=join.team===0||join.team===1?join.team:balanced;
+    const p=bots.find(t=>t.team===side&&t.alive)||bots.find(t=>t.team===side)
+      ||bots.find(t=>t.alive)||bots[0];
+    const name=String(join.name||'').replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,14)||'Pilot';
+    const duplicate=this.g.players.some(t=>!t.bot&&t.name===name);
+    Object.assign(p,{name:duplicate?name.slice(0,11)+'-'+(p.id+1):name,
+      bot:false,skin:join.skin===1?1:0,brain:{},ping:0});
+    this.seats.set(key,{p,send,ack:0,lastSeq:0,queue:[],silence:0});
+    this.roster();
+    if (this.started) this.publish(this.seats.get(key));
+    return true;
+  }
+  remove(key) {
+    const seat=this.seats.get(key);
+    if (!seat) return;
+    const p=seat.p;
+    Object.assign(p,{name:names[p.id],bot:true,ping:0,brain:{},use:false,work:0});
+    this.seats.delete(key);
+    this.roster();
+  }
+  roster() {
+    if (this.started) return;
+    const players=this.g.players.filter(p=>!p.bot).map(({id,name,team})=>({id,name,team}));
+    for (const s of this.seats.values())
+      s.send({type:'roster',arena:this.g.arena,players,me:s.p.id});
+  }
+  start() {
+    if (this.started||!this.seats.size) return;
+    this.started=true;
+    for(const seat of this.seats.values()) this.publish(seat);
+  }
+  receive(key,m) {
+    const s=this.seats.get(key);
+    if (!this.started||!s||!m||typeof m!=='object') return;
+    if (m.type==='buy'&&typeof m.id==='string') {
+      if (!purchase(s.p,m.id,this.g.phase)) s.send({notice:'Purchase unavailable'});
+    } else if (m.type==='input') {
+      const cmd=sanitize(m.cmd);
+      if (!cmd||cmd.seq<=s.lastSeq||cmd.seq>s.lastSeq+256) return;
+      s.lastSeq=cmd.seq;
+      if(s.queue.length>=8) s.queue.shift();
+      s.queue.push(cmd);
+    } else if(m.type==='pong'&&s.pingToken&&m.nonce===s.pingToken) {
+      s.p.ping=Math.min(999,Math.round(performance.now()-s.sentAt));
+      s.pingToken=0;
+    }
+  }
+  publish(s) {
+    // Detach mutable inventory arrays even on the host's loopback connection.
+    const state=snapshot(this.g,s.p.id,s.ack);
+    state.room=true;
+    s.send(structuredClone(state));
+  }
+  step() {
+    if (!this.started) return;
+    const inputs=new Map();
+    for (const s of this.seats.values()) {
+      const cmd=s.queue.shift();
+      if(cmd) {
+        s.silence=0;s.recent=cmd;s.ack=cmd.seq;inputs.set(s.p.id,cmd);
+      } else if (s.recent&&++s.silence<=3) {
+        const {use,duck,walk}=s.recent;
+        inputs.set(s.p.id,{...neutral(s.p),use,duck,walk,gap:true});
+      }
+    }
+    tick(this.g,inputs);
+    if (this.g.tick%3) return;
+    for (const s of this.seats.values()) {
+      if(this.g.tick%60===0) {
+        s.pingToken=this.g.tick;s.sentAt=performance.now();
+        s.send({ping:s.pingToken});
+      }
+      this.publish(s);
+    }
+    this.g.events=[];
+  }
+}

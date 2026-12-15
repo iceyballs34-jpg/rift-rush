@@ -1,4 +1,4 @@
-import {sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js';
+import {maps,sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js';
 import {eye} from '../shared/movement.js';
 import {catalog,equipped,scatter} from '../shared/equipment.js';
 
@@ -67,15 +67,17 @@ function radar(s,p,sounds,now) {
 export function shop(s) {
   const p=s.me;
   let body='<div class="heading">Buy phase <span>$'+p.money+'</span><button data-close="1">CLOSE &nbsp; B</button></div><div class="grid">';
-  for (const category of ['Pistols','Mid-tier','Rifles','Gear','Grenades']) {
+  for (const category of ['Pistols','SMGs','Rifles','Scoped','Gear','Grenades']) {
     body+='<div><h4>'+category+'</h4>';
     for (const [id,v] of Object.entries(catalog)) {
       if (v.group!==category) continue;
       const owned=p.inv.some(h=>h?.id===id)||p.util.includes(id)||
         (id==='vest'&&p.armor===100)||(id==='helm'&&p.helmet&&p.armor===100)||(id==='kit'&&p.kit);
       const restricted=id==='kit'&&!p.team;
+      const style=v.burst?'Burst':v.zoom?v.zoom+' zoom':v.auto?'Auto':'Single';
+      const stats=v.mag?'<em>'+style+' · '+v.mag+' rounds</em>':'';
       const disabled=restricted||owned||p.money<v.price;
-      body+='<button data-id="'+id+'" '+(disabled?'disabled':'')+'>'+icon(id)+'<b>'+v.name+'</b><small>'+
+      body+='<button data-id="'+id+'" '+(disabled?'disabled':'')+'>'+icon(v.zoom?'lens':id)+'<b>'+v.name+'</b>'+stats+'<small>'+
         (restricted?'DEFENSE ONLY':owned?'EQUIPPED':'$'+v.price)+'</small></button>';
     }
     body+='</div>';
@@ -84,7 +86,7 @@ export function shop(s) {
   html('shop',body+'</div><aside>Purchases replace the item in the same slot. Select the utility slot to cycle items.</aside>');
 }
 export function board(s) {
-  let body='<div class="heading">Switchyard <small>ROUND '+s.number+' &nbsp; / &nbsp; FIRST TO 7</small></div>';
+  let body='<div class="heading">'+maps[s.arena].name+' <small>ROUND '+s.number+' &nbsp; / &nbsp; FIRST TO 7</small></div>';
   for (const i of [0,1]) {
     body+='<table><thead><tr class="t'+i+'"><th>'+teamName[i]+' &nbsp; '+s.score[i]+'</th><th>K</th><th>D</th><th>A</th><th>★ MVP</th><th>CASH</th><th>PING</th></tr></thead><tbody>';
     for (const a of s.board.filter(a=>a.team===i).sort((a,b)=>b.kills-a.kills)) {
@@ -111,7 +113,7 @@ export function update(s,p,fx,now) {
     msg='<b class="t'+s.winner+'">'+teamName[s.winner]+' WINS '+(s.score[s.winner]>=7?'THE MATCH':'')+'</b><br>'+
       s.reason+' &nbsp; · &nbsp; ★ '+s.star;
   } else if (s.phase==='freeze') {
-    msg=touch?'':('ROUND '+s.number+' &nbsp; · &nbsp; <kbd>B</kbd> BUY'+(practice?' &nbsp; <kbd>ENTER</kbd> READY':''));
+    msg=touch?'':('ROUND '+s.number+' &nbsp; · &nbsp; <kbd>B</kbd> BUY'+(practice&&!s.room?' &nbsp; <kbd>ENTER</kbd> READY':''));
 
     hint=p.team?'Defend sites A and B':p.inv[5]?'Carry the core to A or B':'Protect the core carrier';
   } else if (s.bomb) msg='CORE ACTIVE &nbsp; / &nbsp; '+s.bomb.site;

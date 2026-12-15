@@ -1,5 +1,6 @@
+import {landscape} from './landmarks.js';
 import {Mesh} from './mesh.js';
-import {walls,sites} from '../shared/arena.js';
+import {walls,sites,mapId} from '../shared/arena.js';
 
 const white='#fff4d7', ink='#233444', rail='#273c4a', zinc='#778b8e';
 const gold='#ffc449', red='#f15323', sea='#077e86';
@@ -99,6 +100,7 @@ function structure(m,b) {
   }
 }
 export function yard() {
+  if (mapId!=='switchyard') return landscape(structure,sign);
   const m=new Mesh();
   m.box(0,-.12,0,112,.24,112,'#acb2af',1);
   for (const b of walls) structure(m,b);

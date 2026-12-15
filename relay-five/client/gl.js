@@ -28,7 +28,7 @@ in vec3 p,n,tint;
 flat in float material;
 uniform vec3 eye;
 uniform highp int pass;
-uniform float time;
+uniform float theme;
 uniform highp sampler2DShadow shadows;
 out vec4 col;
 ${projection}
@@ -65,7 +65,9 @@ void main(){
   if(material==3.)lit=tint*1.15;
   if(pass!=2){
     float fog=1.-exp(-.00023*dot(eye-p,eye-p));
-    lit=mix(lit,vec3(.77,.851,.86),fog);
+    if(theme==1.) lit*=vec3(1.07,.98,.88);
+    if(theme==2.) lit*=vec3(.84,.92,1.08);
+    lit=mix(lit,theme==1.?vec3(1.,.72,.46):theme==2.?vec3(.5,.72,.91):vec3(.77,.851,.86),fog);
   }
   col=vec4(lit,1.);
 }`;
@@ -78,14 +80,20 @@ void main(){
 const skyFragment=`#version 300 es
 precision highp float;
 in vec2 uv;
+uniform float theme;
 uniform mat3 camera;
 uniform vec2 scale;
 out vec4 col;
 void main(){
   vec3 d=normalize(transpose(camera)*vec3(uv/scale,-1.));
   vec3 c=mix(vec3(.91,.89,.79),vec3(.22,.59,.82),smoothstep(-.06,.68,d.y));
+  if(theme==1.) c=mix(vec3(1.,.8,.51),vec3(.64,.24,.35),smoothstep(-.1,.62,d.y));
+  if(theme==2.) {
+    c=mix(vec3(.68,.82,.97),vec3(.07,.12,.31),smoothstep(-.1,.57,d.y));
+    c+=vec3(.03,.42,.28)*exp(-10.*abs(d.y-.44-.08*sin(9.*d.x+6.*d.z)));
+  }
   float sun=max(0.,dot(d,normalize(vec3(-.63,.44,-1.))));
-  c+=vec3(1.,.75,.45)*(.32*pow(sun,11.)+.52*pow(sun,180.)+smoothstep(.9982,.9987,sun));
+  if(theme!=2.)c+=vec3(1.,.75,.45)*(.32*pow(sun,11.)+.52*pow(sun,180.)+smoothstep(.9982,.9987,sun));
   col=vec4(c,1.);
 }`;
 export function graphics(canvas,staticMesh) {
@@ -110,7 +118,7 @@ void main(){col=vec4(1.);}`);
   const fixed=gl.createBuffer(), dynamic=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,fixed);
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(staticMesh.data),gl.STATIC_DRAW);
-  const fixedCount=staticMesh.data.length/10;
+  let fixedCount=staticMesh.data.length/10;
   staticMesh.data=[];
   function draw(pass,mesh) {
     gl.uniform1i(gl.getUniformLocation(pass===0?depth:world,'pass'),pass);
@@ -131,13 +139,26 @@ void main(){col=vec4(1.);}`);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadow,0);
   gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
-  gl.bindTexture(gl.TEXTURE_2D,null);
-  gl.enable(gl.DEPTH_TEST);gl.viewport(0,0,2048,2048);
-  gl.useProgram(depth);gl.clear(gl.DEPTH_BUFFER_BIT);draw(0);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,shadow);
+  function loadMap(mesh,theme) {
+    if (mesh) {
+      gl.bindBuffer(gl.ARRAY_BUFFER,fixed);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.data),gl.STATIC_DRAW);
+      fixedCount=mesh.data.length/10;
+    }
+    for (const p of [sky,world]) {
+      gl.useProgram(p);
+      gl.uniform1f(gl.getUniformLocation(p,'theme'),theme);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+    gl.bindTexture(gl.TEXTURE_2D,null);
+    gl.enable(gl.DEPTH_TEST);gl.viewport(0,0,2048,2048);
+    gl.useProgram(depth);gl.clear(gl.DEPTH_BUFFER_BIT);draw(0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,shadow);
+  }
+  loadMap(null,0);
   // Reduce pixel load on sustained slow frames. HUD and touch targets stay native.
   let quality=1,last=0,slow=0,fast=0;
-  return function render(cam,scene,model) {
+  function render(cam,scene,model) {
     const now=performance.now(), ms=now-last;
     if (scene&&last) {
       slow=ms>40?slow+1:0;
@@ -168,4 +189,6 @@ void main(){col=vec4(1.);}`);
       gl.clear(gl.DEPTH_BUFFER_BIT);view(world,Math.max(1.18,2*Math.atan(.61*h/w)));draw(2,model);
     }
   };
+  render.loadMap=loadMap;
+  return render;
 }

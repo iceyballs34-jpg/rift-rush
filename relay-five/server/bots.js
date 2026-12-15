@@ -5,17 +5,23 @@ import {neutral} from '../shared/input.js';
 import {purchase} from './rounds.js';
 
 // Reusable breadth-first distance fields over a one-metre navigation grid.
-const cells=[];
-for (let z=-25;z<=25;z++) for (let x=-23;x<=23;x++) {
-  const cell={x,z,y:0,index:cells.length};
-  cell.free=!walls.some(w=>overlaps(cell,w,.39));
-  cells.push(cell);
+let gridWalls;
+const cells=[], cache=new Map();
+function refreshGrid() {
+  if (gridWalls===walls) return;
+  gridWalls=walls;
+  cache.clear();
+  cells.length=0;
+  for (let z=-25;z<=25;z++) for (let x=-23;x<=23;x++) {
+    const cell={x,z,y:0,index:cells.length};
+    cell.free=!walls.some(w=>overlaps(cell,w,.39));
+    cells.push(cell);
+  }
+  for (const c of cells) {
+    c.neighbors=[c.index+1,c.index-1,c.index+47,c.index-47]
+      .map(i=>cells[i]).filter(n=>n?.free&&flat(n,c)===1);
+  }
 }
-for (const c of cells) {
-  c.neighbors=[c.index+1,c.index-1,c.index+47,c.index-47]
-    .map(i=>cells[i]).filter(n=>n?.free&&flat(n,c)===1);
-}
-const cache=new Map();
 function nearest(p) {
   const guess=cells[(Math.round(p.z)+25)*47+Math.round(p.x)+23];
   if (guess?.free&&flat(guess,p)<1) return guess;
@@ -27,7 +33,8 @@ function nearest(p) {
   }
   return best;
 }
-function waypoint(p,dest) {
+export function waypoint(p,dest) {
+  refreshGrid();
   const goal=nearest(dest), from=nearest(p);
   if (goal===from) return dest;
   let field=cache.get(goal.index);
@@ -62,7 +69,9 @@ export function think(g,p) {
   if (g.phase==='freeze') {
     if (g.left<=30&&!b.shopped) {
       if (!p.inv[1]) {
-        for (const id of [p.team?'ion':'arc','zip']) if (purchase(p,id,g.phase)) break;
+        const primary=['arc','ion','comet','forge','glint','orbit','lens'];
+        const picks=[primary[(p.id+g.number)%primary.length],['zip','wisp','surge'][p.id%3],'zip'];
+        for (const id of picks) if (purchase(p,id,g.phase)) break;
       }
       for (const id of ['helm','vest','kit']) purchase(p,id,g.phase);
       b.shopped=true;
@@ -83,6 +92,7 @@ export function think(g,p) {
   if (p.slot>2) c.slot=p.inv[1]?1:2;
   if (equipped(p).ammo===0) c.action='reload';
   if (b.foe?.alive) {
+    if (['glint','orbit','lens'].includes(equipped(p).id)&&!p.zoom&&!c.action) c.action='zoom';
     const t=b.foe, range=flat(t,p), wobble=g.tick*.083+p.id*11;
     const a=Math.atan2(t.x-p.x,p.z-t.z)+Math.sin(wobble)*.052;
     c.yaw=p.yaw+clamp(angle(a-p.yaw),-.13,.13);

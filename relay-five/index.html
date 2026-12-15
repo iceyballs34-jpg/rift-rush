@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Relay Five · Switchyard</title>
+  <title>Relay Five · 5v5</title>
   <link rel="stylesheet" href="./client/style.css">
   <link rel="icon" href="./client/mark.svg">
 </head>
@@ -17,7 +17,7 @@
     <section id="intro">
       <div class="eyebrow"><i></i> 5V5 &nbsp; / &nbsp; CORE DEFUSAL</div>
       <h1>RELAY<br><em>FIVE</em></h1>
-      <div class="subtitle">First to 7 rounds &nbsp;·&nbsp; You and 9 bots</div>
+      <div class="subtitle">First to 7 rounds &nbsp;·&nbsp; Solo or with friends</div>
       <form id="join">
         <div id="teams" role="group" aria-label="Choose side">
           <button type="button" aria-pressed="true" data-team="0">ATTACK</button>
@@ -30,12 +30,44 @@
             <button type="button" class="paint" data-skin="1" title="Glacier blue" aria-label="Glacier blue"></button>
           </fieldset>
         </div>
-        <button id="deploy" type="submit">PLAY NOW</button>
+        <button id="deploy" type="submit">PLAY SOLO</button>
+        <div id="network">
+          <button id="hostRoom" type="button">Host room</button>
+          <button id="joinRoom" type="button">Join room</button>
+        </div>
         <div id="error" role="status"></div>
       </form>
     </section>
-    <footer><span><i></i> SWITCHYARD</span><span>60 HZ &nbsp; • &nbsp; BOT MATCH</span></footer>
+    <section id="mapPicker" aria-label="Map selection">
+      <canvas id="plan" width="168" height="168" aria-hidden="true"></canvas>
+      <div id="mapInfo"><strong id="arenaName">Switchyard</strong><small id="route"></small>
+        <div id="choices" role="group" aria-label="Select a map"></div>
+      </div>
+    </section>
+    <footer><span><i></i> <span id="arenaLabel">SWITCHYARD</span></span><span>60 HZ &nbsp; • &nbsp; 5V5 ROOMS</span></footer>
   </main>
+  <dialog id="room">
+    <div class="heading"><span id="roomTitle">Join room</span><button id="exitRoom">CLOSE ×</button></div>
+    <form id="findRoom">
+      <label>Room code<input id="roomCode" autocomplete="off" maxlength="12" placeholder="10 characters" required></label>
+      <label>Callsign<input id="guestName" maxlength="14" value="Pilot" autocomplete="off"></label>
+      <div id="guestSide" role="group" aria-label="Team preference">
+        <button type="button" data-side="auto" aria-pressed="true">Balanced</button>
+        <button type="button" data-side="attack" aria-pressed="false">Attack</button>
+        <button type="button" data-side="defend" aria-pressed="false">Defend</button>
+      </div>
+      <button class="primary">Connect</button>
+    </form>
+    <div id="waiting" hidden>
+      <div id="invite"><strong id="codeText"></strong><button id="copyLink">Copy link</button></div>
+      <p id="roomStatus" role="status"></p>
+      <div id="roomMap"></div>
+      <ul id="people"></ul>
+      <button class="primary" id="startRoom">Start match</button>
+    </div>
+    <p id="roomError" role="alert"></p>
+    <p id="privacy">Play with people you trust. Online rooms use PeerJS to connect browsers directly. Keep the host tab open. Bots fill empty seats.</p>
+  </dialog>
   <dialog id="guide">
     <div class="heading">Controls <button id="back">CLOSE ×</button></div>
     <p>Attackers carry the relay core to A or B. Hold E while stationary to plant. Defenders hold E near the active core to defuse it.</p>
@@ -74,6 +106,7 @@
     <div id="shop" class="panel" hidden></div>
     <div id="unlock" hidden>
       <div class="pause"><strong>Match menu</strong>
+        <div id="roomDetails" hidden><span id="inGameCode"></span><button id="copyAgain">Copy link</button></div>
         <button id="resume">RESUME</button><button id="options">CONTROLS</button>
         <button id="leave">LEAVE MATCH</button>
       </div>

@@ -1,4 +1,4 @@
-import {angle,clamp,DT} from '../shared/arena.js';
+import {mapId,angle,clamp,DT} from '../shared/arena.js';
 import {eye} from '../shared/movement.js';
 import {neutral} from '../shared/input.js';
 import {graphics} from './gl.js';
@@ -8,6 +8,7 @@ import {Prediction} from './prediction.js';
 import {el,shop,board,update} from './hud.js';
 import {enableAudio,play,volume} from './audio.js';
 
+import {roomMenu,mapSelect} from './lobby.js';
 import {bindTouch} from './touch.js';
 
 const browserMode=document.documentElement.dataset.local==='true';
@@ -15,6 +16,7 @@ const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&
 document.documentElement.classList.toggle('touch',touch);
 el('pad').hidden=!touch;
 const practiceModule=browserMode?import('./local.js'):null;
+let selectMap,closeRoom,online=false;
 let localSend=null,team=0,paused=false,dragLook=false;
 document.querySelectorAll('[data-team]').forEach(button=>button.onclick=()=>{
   team=Number(button.dataset.team);
@@ -25,7 +27,7 @@ const keys=new Set(), canvas=el('world');
 const actionKeys={KeyF:'inspect',KeyQ:'swap',KeyG:'drop',KeyR:'reload',KeyX:'pickup'};
 const tips=[
   ['Move / steer','WASD + mouse'],['Jump / queue another hop','Space'],['Crouch / silent walk','Ctrl or C / Shift'],
-  ['Fire or throw / zoom Lens','Left / right click'],['Primary · sidearm · knife · utility · core','1 – 5'],
+  ['Fire or throw / zoom scoped','Left / right click'],['Primary · sidearm · knife · utility · core','1 – 5'],
   ['Cycle utility','4'],['Quick switch / inspect','Q / F'],['Reload / drop / pick up','R / G / X'],
   ['Plant or defuse while still','Hold E'],['Buy during freeze time','B'],['Scoreboard','Hold Tab'],['Release mouse','Esc']
 ];
@@ -98,8 +100,11 @@ el('shop').onclick=e=>{
 };
 el('openShop').onclick=toggleShop;
 el('ready').onclick=()=>send({type:'ready'});
-el('resume').onclick=capture;
-el('leave').onclick=()=>{socket?.close();location.reload();};
+el('resume').onclick=()=>{try {enableAudio();} catch {} el('resume').textContent='RESUME';capture();};
+el('leave').onclick=()=>{
+  if (online) {closeRoom();return;}
+  socket?.close();location.reload();
+};
 document.querySelectorAll('.paint').forEach(b=>b.onclick=()=>{
   skin=Number(b.dataset.skin);
   for (const a of document.querySelectorAll('.paint')) a.classList.toggle('on',a===b);
@@ -112,11 +117,12 @@ window.addEventListener('blur',clearInput);
 window.addEventListener('keydown',e=>{
   const code=e.code;
   if (!connected()) {
+    if (el('room').open) return;
     if (code==='KeyH'&&document.activeElement!==el('name')&&!el('guide').open) el('guide').showModal();
     return;
   }
   if (el('guide').open) return;
-  if (code==='Enter'&&browserMode&&active()) {send({type:'ready'});return;}
+  if (code==='Enter'&&browserMode&&!online&&active()) {send({type:'ready'});return;}
   if (code==='Escape'&&(touch||dragLook)&&el('shop').hidden) {pause();return;}
   if (code==='KeyB'&&!e.repeat&&(active()||!el('shop').hidden)) {toggleShop();return;}
   if (code==='Escape'&&!el('shop').hidden) {toggleShop();return;}
@@ -146,6 +152,8 @@ function receive(msg) {
   if (msg.ping) {send({type:'pong',nonce:msg.ping});return;}
   if (msg.error) {el('error').textContent=msg.error;return;}
   if (msg.notice) {notice(msg.notice);return;}
+  if (msg.arena!==mapId) selectMap(msg.arena);
+  el('ready').hidden=!!msg.room;
   el('phaseActions').hidden=msg.phase!=='freeze'||!(touch||dragLook);
   const prev=net.state;
   arrived=performance.now();
@@ -187,7 +195,7 @@ el('join').onsubmit=async e=>{
   if (browserMode) {
     try {
       const {practice}=await practiceModule;
-      localSend=practice({name:el('name').value,skin,team},receive);
+      localSend=practice({name:el('name').value,skin,team,arena:mapId},receive);
     } catch (error) {
       el('error').textContent='Could not start a local match. Reload to retry.';
       el('deploy').disabled=false;
@@ -197,7 +205,7 @@ el('join').onsubmit=async e=>{
     return;
   }
   socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/play');
-  socket.onopen=()=>send({type:'join',name:el('name').value,skin});
+  socket.onopen=()=>send({type:'join',name:el('name').value,skin,arena:mapId});
   socket.onmessage=e=>receive(JSON.parse(e.data));
   socket.onclose=()=>{
     net=null;clearInput();document.exitPointerLock?.();
@@ -227,7 +235,7 @@ function frame(now) {
     if (now-menuTime>50||!menuTime) {render(menuCam(now/1000));menuTime=now;}
     return;
   }
-  if (browserMode&&((!locked()&&el('shop').hidden)||document.hidden)) return;
+  if (browserMode&&!online&&((!locked()&&el('shop').hidden)||document.hidden)) return;
   step+=elapsed;
   while (step>=DT) {input();step-=DT;}
   const s=net.sample(Math.max(0,now-arrived));view=s.view;
@@ -242,6 +250,28 @@ function frame(now) {
 }
 try {
   render=graphics(canvas,yard());
+  selectMap=mapSelect(render);
+  if(browserMode) closeRoom=roomMenu({
+    profile:()=>({name:el('name').value,team,skin,arena:mapId}),
+    play:receive,
+    onStart(sendRoom,host) {
+      online=true;net=new Prediction();localSend=sendRoom;step=0;
+      el('error').textContent='';
+      if(host) {
+        try {enableAudio();} catch {}
+        capture();
+      } else {
+        paused=true;
+        el('resume').textContent='ENTER MATCH';
+      }
+    },
+    onLeave() {
+      net=null;localSend=null;online=false;paused=false;
+      clearInput();document.exitPointerLock?.();
+      el('shop').hidden=true;el('hud').hidden=true;el('lobby').hidden=false;
+      el('resume').textContent='RESUME';el('deploy').disabled=false;
+    }
+  });
   requestAnimationFrame(frame);
 } catch (error) {
   el('deploy').disabled=true;el('error').textContent=error.message;

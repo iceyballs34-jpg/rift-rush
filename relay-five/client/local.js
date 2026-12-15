@@ -5,7 +5,7 @@ import {purchase} from '../server/rounds.js';
 import {sanitize} from '../shared/input.js';
 
 export function practice(join,deliver) {
-  const g=game(), id=join.team===1?5:0, p=g.players[id];
+  const g=game(join.arena), id=join.team===1?5:0, p=g.players[id];
   p.bot=false;
   p.name=String(join.name).replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,14)||'Pilot';
   p.skin=join.skin===1?1:0;
