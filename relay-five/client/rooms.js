@@ -82,7 +82,9 @@ export function connectRoom({host,code,profile,status,roster,match,fail}) {
   const peers=new Map();
   const local=typeof BroadcastChannel==='function'?new BroadcastChannel(prefix+code):null;
   let peer,closed=false,upstream,clock,discovery,iceTimer,lastHost=performance.now();
-  let online=false,linked=false,started=false;
+  let online=false,linked=false,started=false,answered=false;
+  const readyText='Online · send a friend your invite link';
+  const connectionError='Found the room, but the direct connection failed. Check WebRTC access or try another network.';
   const key=token(20);
   function close() {
     if (closed) return;
@@ -112,6 +114,7 @@ export function connectRoom({host,code,profile,status,roster,match,fail}) {
     else upstream?.send(m);
   }
   function attach(id,port) {
+    if (online&&!closed) status(readyText,true);
     if (closed||!host||peers.has(id)||peers.size>=18) {port.close();return;}
     peers.set(id,port);
     let joined=false,quota=0,windowStart=performance.now();
@@ -136,6 +139,7 @@ export function connectRoom({host,code,profile,status,roster,match,fail}) {
     if (closed||upstream) {port.close();return;}
     clearTimeout(discovery);
     upstream=port;
+    status('Connected · joining the roster…',true);
     port.closed=()=>stop('Lost connection to the host.');
     port.receive=m=>{
       if (closed) return;
@@ -164,6 +168,26 @@ export function connectRoom({host,code,profile,status,roster,match,fail}) {
     if(host&&local) status('Same browser only · online signaling unavailable',false);
     else if(!linked) stop('Cannot reach the room. Check the code or try a different network.');
   }
+  // Report signaling and peer connectivity separately. A successful connection
+  // to the lobby service does not mean WebRTC has a usable network path yet.
+  function watch(conn) {
+    const rtc=conn.peerConnection;
+    if(!rtc) return;
+    function check() {
+      if(closed||linked||conn.open) return;
+      if(!host&&rtc.remoteDescription&&!answered) {
+        answered=true;
+        status('Host found · connecting directly…',false);
+      }
+      if(rtc.connectionState==='failed'||rtc.iceConnectionState==='failed') {
+        if(!host) stop(connectionError);
+        else if(online) status('A player could not connect · room still open',true);
+      }
+    }
+    rtc.addEventListener('signalingstatechange',check);
+    rtc.addEventListener('connectionstatechange',check);
+    check();
+  }
   async function signal() {
     try {
       const Peer=await library();
@@ -173,23 +197,33 @@ export function connectRoom({host,code,profile,status,roster,match,fail}) {
       peer.on('open',()=>{
         if(closed) return;
         online=true;
-        if(host) status('Online · send a friend your invite link',true);
+        if(host) status(readyText,true);
         else {
+          if(upstream) return;
+          status('Online · contacting the host…',false);
           const conn=peer.connect(prefix+code,{serialization:'json',reliable:true});
+          watch(conn);
           conn.on('open',()=>enter(rtcPort(conn)));
-          conn.on('error',()=>{if(!linked) offline();});
+          conn.on('error',()=>{if(!linked&&!upstream) stop(connectionError);});
         }
       });
       peer.on('connection',conn=>{
         if(!host||conn.serialization!=='json') return conn.close();
-        const ready=()=>attach(conn.peer,rtcPort(conn));
+        watch(conn);
+        if(online) status('Online · connecting a new player…',true);
+        const reset=()=>{if(!closed&&online) status(readyText,true);};
+        const expiry=setTimeout(()=>{if(!conn.open) {conn.close();reset();}},25000);
+        conn.on('error',reset);
+        const ready=()=>{clearTimeout(expiry);attach(conn.peer,rtcPort(conn));};
         if(conn.open) ready();
         else conn.on('open',ready);
       });
       peer.on('error',err=>{
         if(closed) return;
         if (err.type==='unavailable-id') return stop('Code unavailable. Create another room.');
-        if(!online||(!host&&!linked)) offline();
+        if(err.type==='peer-unavailable'&&!host&&!upstream)
+          return stop('Room not found. Check the code and make sure the host is online.');
+        if(!online||(!host&&!linked&&!upstream)) offline();
       });
       peer.on('disconnected',()=>{
         if(closed) return;
@@ -220,7 +254,7 @@ export function connectRoom({host,code,profile,status,roster,match,fail}) {
       local.postMessage({type:'seek',id:key});
     }
     discovery=setTimeout(signal,360);
-    iceTimer=setTimeout(()=>stop('Room unreachable. Check the code and keep the host tab open.'),22000);
+    iceTimer=setTimeout(()=>stop(answered?connectionError:'Room unreachable. Check the code and keep the host tab open.'),22000);
   }
   function start() {
     if(!host||closed||started) return;
