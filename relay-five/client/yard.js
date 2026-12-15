@@ -1,6 +1,7 @@
+import {architecture} from './architecture.js';
 import {landscape} from './landmarks.js';
 import {Mesh} from './mesh.js';
-import {walls,sites,mapId} from '../shared/arena.js';
+import {walls,sites,mapId,duelMap} from '../shared/arena.js';
 
 const white='#fff4d7', ink='#233444', rail='#273c4a', zinc='#778b8e';
 const gold='#ffc449', red='#f15323', sea='#077e86';
@@ -100,7 +101,7 @@ function structure(m,b) {
   }
 }
 export function yard() {
-  if (mapId!=='switchyard') return landscape(structure,sign);
+  if (mapId!=='switchyard') return architecture(landscape(structure,sign));
   const m=new Mesh();
   m.box(0,-.12,0,112,.24,112,'#acb2af',1);
   for (const b of walls) structure(m,b);
@@ -144,6 +145,7 @@ export function yard() {
     m.box(x,h+.5,z,2,1,2,zinc);
     if (i%5===0) m.box(x,h+2,z,.15,4,.15,rail);
   }
+  if(duelMap) return architecture(m);
   // Team route markers at the loading gates.
   for (const s of [-1,1]) {
     m.box(s*10,2.3,18.09,3.25,3,.085,s<0?red:sea);
@@ -152,5 +154,5 @@ export function yard() {
       m.line([s*12.25,2.3,18.09],[s*11.6,2.3+side*.55,18.09],.15,ink);
     }
   }
-  return m;
+  return architecture(m);
 }

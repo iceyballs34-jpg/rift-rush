@@ -1,0 +1,154 @@
+import {Mesh} from './mesh.js';
+import {catalog} from '../shared/equipment.js';
+
+// Art dimensions for the fictional equipment. The same mesh is used for the
+// first person view, the opponent's hands, the lobby and dropped pickups.
+const designs={
+  pip:  [.274,'#75859a',0],dash:[.235,'#40b7ad',1],pulse:[.30,'#9c7bd5',2],nova:[.33,'#ebdfc4',3],
+  zip:  [.375,'#607896',0],wisp:[.364,'#c0ccdb',1],surge:[.416,'#97ab63',2],
+  comet:[.48,'#36a3a1',2],arc:[.52,'#657a92',0],ion:[.50,'#d9e6ef',1],forge:[.56,'#bb6941',3],
+  glint:[.544,'#b6d6ea',0],orbit:[.582,'#94599d',2],lens:[.63,'#dad7b8',3]
+};
+const dark='#182231',graphite='#344359',ink='#0b101c',steel='#a5b7c5',light='#6cfff5',ivory='#fff6d8';
+const cache=new Map();
+export const skins=['#ff6025','#12cbff'];
+
+export const sizeOf=id=>designs[id]?.[0]||.26;
+function build(id,c,detail) {
+  const m=new Mesh();
+  const [length,shell,style]=designs[id];
+  const small=catalog[id].slot===2,scoped=catalog[id].zoom,compact=catalog[id].group==='SMGs';
+  const z=-length*.72,rear=length*.28,w=small?.09:.113;
+  const panel=(...args)=>m.bevel(...args),block=(...args)=>m.box(...args);
+  const band=(...args)=>m.loft(...args);
+  // Faceted spine, inset flank, contrasting yoke and illuminated rear panel.
+  band(0,0,0,[[z,w*.77,.089,.005],[z+.039,w,.134],[rear-.042,w,.139],[rear,w*.86,.108,.005]],dark,5,'z');
+  band(0,.026,0,[[z-.002,w*.81,.052],[z+.042,w*1.09,.088],[rear-.038,w*1.09,.088],[rear+.009,w*.87,.062]],shell,5,'z',.42);
+  band(0,-.019,0,[[z+.009,w*.92,.01],[z+.065,w*1.11,.024],[rear-.035,w*1.11,.021],[rear+.002,w*.88,.011]],c,4,'z');
+  band(0,-.12,.021,[[-.09,.074,.088,.023],[-.075,.083,.097,.02],[.036,.068,.088],[.086,.082,.104,-.005]],graphite,6);
+  panel(0,.025,rear+.01,w*.83,.063,.019,ink,5);
+  panel(0,.025,rear+.021,w*.63,.031,.006,graphite,5);
+  for(let i=-1;i<=1;i++) block(i*w*.17,.026,rear+.025,w*.109,.009,.003,i<1?light:c,3);
+  panel(0,.069,rear-.067,w*.64,.018,.104,ink,5);
+  if(!scoped){
+    for(const k of [-1,1]) {
+      panel(k*w*.34,.084,rear-.035,.021,.038,.041,graphite,5);
+      block(k*w*.34,.09,rear-.013,.009,.009,.003,ivory,3);
+    }
+    panel(0,.085,z+.036,.018,.027,.023,ink,5);
+    block(0,.088,z+.049,.008,.014,.003,c,3);
+  }
+  if(style===1) {
+    panel(0,.071,z+length*.35,w*.83,.018,length*.46,graphite,5);
+    panel(0,.081,z+length*.35,.019,.005,length*.43,c,4);
+  }
+  if(style===3) {
+    panel(0,.003,z+.055,w+.027,.157,.114,shell,5,.42);
+    panel(0,.005,z+.035,w+.03,.16,.024,c,4,.42);
+  }
+  if(!small) {
+    // Stepped forward power shroud and floating shoulder brace.
+    for(const [offset,r,l,tint] of [[.046,.034,.12,graphite],[.105,.042,.047,ink],[.134,.04,.012,c],[.154,.035,.03,steel],[.18,.037,.038,dark],[.201,.025,.005,light]]){
+      if(compact&&offset>.14) continue;
+      m.tube(0,.005,z-offset,r,l,tint,'z',12,tint===light?3:5);
+    }
+    band(0,-.054,rear,[[-.025,.088,.083],[.038,.087,.095,.005],[.125,.057,.078,-.005],[.145,.059,.11,-.015]],graphite,5,'z');
+    panel(0,-.059,rear+.145,.068,.12,.025,ink,6);
+    panel(0,.068,-.085,.059,.023,.3,ink,5);
+    for(let j=0;j<12;j++) block(0,.082,.054-.024*j,.066,.012,.014,graphite,5);
+    if(id==='surge') {
+      m.tube(0,-.142,-.105,.104,.148,graphite,'z',16,5);
+      m.tube(0,-.142,-.035,.092,.015,c,'z',16,4);
+    }
+    if(scoped){
+      const reach=id==='glint'?.13:.176;
+      for(const k of [-1,1]) panel(0,.112,-.048+k*.072,.072,.056,.052,graphite,5);
+      m.tube(0,.162,-.048,.055,reach*2,dark,'z',16,5);
+      for(const k of [-1,1]){
+        m.tube(0,.162,-.048+k*reach*.83,.074,.076,shell,'z',20,5);
+        m.tube(0,.162,-.048+k*(reach*.83+.028),.076,.016,c,'z',20,4);
+        m.tube(0,.162,-.048+k*(reach*.83+.04),.068,.02,ink,'z',20,5);
+        m.tube(0,.162,-.048+k*(reach*.83+.051),.054,.006,'#10517b','z',24,7);
+      }
+      m.tube(0,.226,-.047,.036,.042,graphite,'y',12,5);
+      m.tube(0,.243,-.047,.037,.004,steel,'y',12,5);
+    }
+  }
+  if(detail) {
+    for(const k of [-1,1]){
+      const side=w*.55*k;
+      const lengthGrip=small?.071:.127;
+      panel(side,.024,rear-.045-lengthGrip*.5,.009,.057,lengthGrip,dark,5);
+      for(let i=0;i<(small?4:7);i++){
+        m.local(side,.024,rear-.059-i*.016,0,-.36,0,()=>{
+          block(.005*k,0,0,.006,.043,.007,style===2?c:graphite,style===2?3:5);
+        });
+      }
+      for(let i=0;i<(small?3:6);i++) {
+        const zz=z+(style===3?.122:.052)+i*.025;
+        if(zz>rear-.052-lengthGrip) break;
+        m.local(side,.024,zz,0,.39,0,()=>{
+          block(0,0,0,.006,.043,.016,ink);
+          block(.004*k,.003,0,.002,.029,.006,style===2?light:c,3);
+        });
+      }
+      for(let i=0;i<2;i++){
+        m.local(k*w*.502,-.042,rear-.047-.103*i,Math.PI/2,0,0,()=>{
+          m.tube(0,0,0,.009,.01,steel,'z',8,5);
+          m.tube(0,0,0,.004,.012,ink,'z',6);
+        });
+      }
+    }
+    for(let i=0;i<3;i++) {
+      block(0,.071,z+.068+i*.017,.046,.004,.009,ink,5);
+      block(0,.0735,z+.068+i*.017,.031,.002,.003,light,3);
+    }
+    for(let i=-1;i<=1;i++) block(i*.013,-.041,rear+.004,.008,.015,.003,c,4);
+    if(!small){
+      for(let j=0;j<4;j++) block(0,-.007,rear+.027+j*.021,.054,.009,.012,ink,6);
+      for(const k of [-1,1]) {
+        panel(k*.041,-.048,rear+.038,.011,.051,.062,ink,5);
+        block(k*.048,-.047,rear+.03,.003,.013,.046,c,4);
+      }
+    }
+  }
+  return m;
+}
+export function emitter(m,id,c,reload=0,flash=false,detail=true,scale=1) {
+  if(!Object.hasOwn(designs,id)) return;
+  const key=id+c+detail;
+  if(!cache.has(key)) cache.set(key,build(id,c,detail));
+  m.stamp(cache.get(key),scale);
+  if(catalog[id].slot===1&&id!=='surge') {
+    m.local(0,(-.142-reload*.245)*scale,-.088*scale,0,-.16,0,()=>{
+      m.bevel(0,0,0,.079*scale,.193*scale,.103*scale,graphite,5);
+      m.bevel(0,-.078*scale,0,.086*scale,.023*scale,.107*scale,c,4);
+      for(let j=-1;j<=1;j++) m.box(0,-.017*scale,j*.023*scale,.081*scale,.073*scale,.011*scale,dark,5);
+    });
+  }
+  if(flash) {
+    const z=-sizeOf(id)*.72-(catalog[id].slot===2?.055:catalog[id].group==='SMGs'?.18:.25);
+    m.loft(0,0,z,[[-.103,.005,.005],[0,.089,.092],[.05,.03,.03]],'#fff4bb',3,'z');
+    for(let i=0;i<3;i++) m.local(0,0,z,0,0,i*1.047,()=>m.box(0,0,0,.017,.21,.025,c,3));
+  }
+}
+
+// Segmented knuckles, palm pads, flexible cuffs and tapered jacket sleeves.
+export function glove(m,side,c) {
+  m.bevel(0,0,0,.119,.103,.115,dark,6,.43);
+  m.bevel(side*.044,-.004,.005,.045,.079,.092,graphite,5,.46);
+  for(let i=0;i<4;i++){
+    const z=.04-i*.026;
+    m.bevel(-side*.02,.017,z,.076,.086-i*.005,.027,i===0?graphite:dark,6,.54);
+    m.box(-side*.039,.045,z,.037,.016,.017,graphite,5);
+  }
+  m.limb([side*.046,.018,.04],[side*.02,.066,-.037],.042,.035,dark,6);
+  m.box(side*.067,.006,0,.003,.012,.06,c,4);
+}
+export function sleeve(m,a,b,c) {
+  m.limb(a,b,.097,.168,graphite,6);
+  const at=t=>a.map((v,i)=>v+t*(b[i]-v));
+  m.limb(at(.09),at(.35),.128,.147,ink,6);
+  m.limb(at(.22),at(.25),.148,.149,c,4);
+  m.limb(at(.52),at(.75),.165,.172,dark,5);
+}

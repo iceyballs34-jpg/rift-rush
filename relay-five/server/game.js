@@ -6,9 +6,11 @@ import {advanceRound,player,resetMatch} from './rounds.js';
 import {think} from './bots.js';
 import {effects,launch,damage} from './effects.js';
 
-export function game(arena) {
-  useMap(arena);
-  const g={arena:mapId,tick:0,players:Array.from({length:10},(_,id)=>player(id))};
+export function game(arena,duel=false) {
+  useMap(arena,duel);
+  const players=Array.from({length:duel?2:10},(_,id)=>player(id));
+  if(duel) players[1].team=1;
+  const g={arena:mapId,duel,tick:0,players};
   resetMatch(g);
   return g;
 }
@@ -105,9 +107,9 @@ export function snapshot(g,id,ack) {
   });
   const carrier=!me.team&&team.find(t=>t.alive&&t.inv[5]);
   const {tick,phase,left,number,score,bomb,fields,projectiles,winner,reason,star}=g;
-  return {arena:g.arena,tick,phase,left,number,score,bomb,fields,projectiles,winner,reason,star,
+  return {arena:g.arena,duel:g.duel,tick,phase,left,number,score,bomb,fields,projectiles,winner,reason,star,
     carrier:carrier?point(carrier):null,ack,me:privateState(me),watch:pov===me?null:privateState(pov),events,radar,
-    players:visible.map(p=>({...pose(p),team:p.team,skin:p.skin,gun:equipped(p).id})),
+    players:visible.map(p=>({...pose(p),team:p.team,skin:p.skin,travel:p.travel,state:p.state,ticks:p.ticks,gun:equipped(p).id})),
     board:g.players.map(row),feed:g.feed.filter(e=>tick-e.at<330),
     drops:g.drops.filter(d=>(d.held.id==='core'&&!me.team)||clear(eye(pov),{...d,y:d.y+.15}))};
 }

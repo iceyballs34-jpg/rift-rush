@@ -7,6 +7,7 @@ const html=(id,v)=>{if (el(id).innerHTML!==v) el(id).innerHTML=v;};
 const touch=document.documentElement.classList.contains('touch')||matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1025;
 const practice=document.documentElement.dataset.local==='true';
 const teamName=['ATTACK','DEFEND'];
+const label=(s,i)=>s.duel?(i?'CYAN':'ORANGE'):teamName[i];
 const colors=['#ff8652','#59dafa'];
 const paths={
   hp:'M14 2h8v6h6v8h-6v6h-8v-6H8V8h6z',
@@ -45,8 +46,10 @@ function radar(s,p,sounds,now) {
     ctx.fillStyle=color;ctx.strokeStyle=color;ctx.lineWidth=.4;
     if (outline) ctx.stroke();else ctx.fill();
   }
+
   dot(0,0,36,'#0b1824e6');dot(0,0,35.55,'#9fb2b95e',true);
-  ctx.fillStyle='#233340';ctx.fillRect(-24,-26,48,52);
+  ctx.fillStyle='#233340';if(s.duel) {ctx.scale(11/5.75,11/5.75);ctx.fillRect(-11,-14,22,28);}
+  else ctx.fillRect(-24,-26,48,52);
   ctx.fillStyle='#57656b';
   for (const b of walls) ctx.fillRect(b.x0,b.z0,b.w,b.d);
   for (const a of sites) {
@@ -70,7 +73,7 @@ export function shop(s) {
   for (const category of ['Pistols','SMGs','Rifles','Scoped','Gear','Grenades']) {
     body+='<div><h4>'+category+'</h4>';
     for (const [id,v] of Object.entries(catalog)) {
-      if (v.group!==category) continue;
+      if (v.group!==category||(s.duel&&id==='kit')) continue;
       const owned=p.inv.some(h=>h?.id===id)||p.util.includes(id)||
         (id==='vest'&&p.armor===100)||(id==='helm'&&p.helmet&&p.armor===100)||(id==='kit'&&p.kit);
       const restricted=id==='kit'&&!p.team;
@@ -86,9 +89,9 @@ export function shop(s) {
   html('shop',body+'</div><aside>Purchases replace the item in the same slot. Select the utility slot to cycle items.</aside>');
 }
 export function board(s) {
-  let body='<div class="heading">'+maps[s.arena].name+' <small>ROUND '+s.number+' &nbsp; / &nbsp; FIRST TO 7</small></div>';
+  let body='<div class="heading">'+maps[s.arena].name+(s.duel?' / DUEL':'')+' <small>ROUND '+s.number+' &nbsp; / &nbsp; FIRST TO 7</small></div>';
   for (const i of [0,1]) {
-    body+='<table><thead><tr class="t'+i+'"><th>'+teamName[i]+' &nbsp; '+s.score[i]+'</th><th>K</th><th>D</th><th>A</th><th>★ MVP</th><th>CASH</th><th>PING</th></tr></thead><tbody>';
+    body+='<table><thead><tr class="t'+i+'"><th>'+label(s,i)+' &nbsp; '+s.score[i]+'</th><th>K</th><th>D</th><th>A</th><th>★ MVP</th><th>CASH</th><th>PING</th></tr></thead><tbody>';
     for (const a of s.board.filter(a=>a.team===i).sort((a,b)=>b.kills-a.kills)) {
       body+='<tr class="'+(a.id===s.me.id?'mine ':'')+(a.alive?'':'out')+'"><td>'+a.name+(a.bot?' <small>BOT</small>':'')+'</td>'+
         [a.kills,a.deaths,a.assists,a.mvp,'$'+a.money,a.bot?'–':a.ping+' ms'].map(v=>'<td>'+v+'</td>').join('')+'</tr>';
@@ -99,7 +102,7 @@ export function board(s) {
 }
 export function update(s,p,fx,now) {
   const h=equipped(p);
-  html('bank','$'+s.me.money+' <small class="t'+s.me.team+'">'+teamName[s.me.team]+'</small>');
+  html('bank','$'+s.me.money+' <small class="t'+s.me.team+'">'+label(s,s.me.team)+'</small>');
   html('top',teamStrip(s,0)+'<strong class="'+(s.bomb?'armed':'')+'">'+clock(s.left)+'</strong>'+teamStrip(s,1));
   html('feed',s.feed.map(e=>'<div><b class="t'+e.team+'">'+e.from+'</b> '+icon(e.id)+
     (e.head?' ◎':'')+(e.through?' ▥':'')+(e.smoked?' '+icon('smoke'):'')+' '+e.to+'</div>').join(''));
@@ -110,12 +113,12 @@ export function update(s,p,fx,now) {
     ' <small>/ '+h.reserve+'</small>':catalog[h.id].name)+'</strong>');
   let msg='',hint='';
   if (s.phase==='over') {
-    msg='<b class="t'+s.winner+'">'+teamName[s.winner]+' WINS '+(s.score[s.winner]>=7?'THE MATCH':'')+'</b><br>'+
+    msg=s.winner===null?'<b>DRAW</b><br>Equal health':'<b class="t'+s.winner+'">'+label(s,s.winner)+' WINS '+(s.score[s.winner]>=7?'THE MATCH':'')+'</b><br>'+
       s.reason+' &nbsp; · &nbsp; ★ '+s.star;
   } else if (s.phase==='freeze') {
     msg=touch?'':('ROUND '+s.number+' &nbsp; · &nbsp; <kbd>B</kbd> BUY'+(practice&&!s.room?' &nbsp; <kbd>ENTER</kbd> READY':''));
 
-    hint=p.team?'Defend sites A and B':p.inv[5]?'Carry the core to A or B':'Protect the core carrier';
+    hint=s.duel?'1v1 · Elimination · First to 7':p.team?'Defend sites A and B':p.inv[5]?'Carry the core to A or B':'Protect the core carrier';
   } else if (s.bomb) msg='CORE ACTIVE &nbsp; / &nbsp; '+s.bomb.site;
   if (!s.me.alive) hint=s.watch?'Spectating '+p.name:'Waiting for the next round';
   else if (p.task) hint=p.task+' in progress';

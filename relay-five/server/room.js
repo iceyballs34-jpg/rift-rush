@@ -4,15 +4,16 @@ import {game,tick,snapshot} from './game.js';
 import {names,purchase} from './rounds.js';
 import {sanitize,neutral} from '../shared/input.js';
 
-export const VERSION=3;
+export const VERSION=4;
 export class Room {
   seats=new Map();
   started=false;
-  constructor(arena) {
-    this.g=game(arena);
+  constructor(arena,duel=false) {
+    this.g=game(arena,duel);
+    this.limit=this.g.players.length;
   }
   add(key,join,send) {
-    if (this.seats.has(key)||this.seats.size>=10) return false;
+    if (this.seats.has(key)||this.ended||this.seats.size>=this.limit) return false;
     const bots=this.g.players.filter(p=>p.bot);
     const attackOpen=bots.filter(t=>!t.team).length;
     const balanced=attackOpen>=bots.length-attackOpen?0:1;
@@ -31,6 +32,12 @@ export class Room {
   remove(key) {
     const seat=this.seats.get(key);
     if (!seat) return;
+    if(this.g.duel&&this.started) {
+      // Never replace a duelist with a bot or let a late join inherit the score.
+      this.seats.delete(key);
+      this.ended=true;
+      return;
+    }
     const p=seat.p;
     Object.assign(p,{name:names[p.id],bot:true,ping:0,brain:{},use:false,work:0});
     this.seats.delete(key);
@@ -40,16 +47,16 @@ export class Room {
     if (this.started) return;
     const players=this.g.players.filter(p=>!p.bot).map(({id,name,team})=>({id,name,team}));
     for (const s of this.seats.values())
-      s.send({type:'roster',arena:this.g.arena,players,me:s.p.id});
+      s.send({type:'roster',arena:this.g.arena,duel:this.g.duel,players,me:s.p.id});
   }
   start() {
-    if (this.started||!this.seats.size) return;
+    if (this.ended||this.started||!this.seats.size||(this.g.duel&&this.seats.size!==2)) return;
     this.started=true;
     for(const seat of this.seats.values()) this.publish(seat);
   }
   receive(key,m) {
     const s=this.seats.get(key);
-    if (!this.started||!s||!m||typeof m!=='object') return;
+    if (this.ended||!this.started||!s||!m||typeof m!=='object') return;
     if (m.type==='buy'&&typeof m.id==='string') {
       if (!purchase(s.p,m.id,this.g.phase)) s.send({notice:'Purchase unavailable'});
     } else if (m.type==='input') {
@@ -70,7 +77,7 @@ export class Room {
     s.send(structuredClone(state));
   }
   step() {
-    if (!this.started) return;
+    if (!this.started||this.ended) return;
     const inputs=new Map();
     for (const s of this.seats.values()) {
       const cmd=s.queue.shift();

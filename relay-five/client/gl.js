@@ -1,4 +1,17 @@
+import {walls} from '../shared/arena.js';
 // One directional depth map, simple procedural materials, atmospheric sky and fog.
+const textureNoise=`
+float hash(vec2 p){
+  vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+}
+float noise2(vec2 p) {
+  vec2 a=floor(p),b=fract(p);
+  b=b*b*(3.-2.*b);
+  return mix(mix(hash(a),hash(a+vec2(1.,0.)),b.x),
+             mix(hash(a+vec2(0.,1.)),hash(a+1.),b.x),b.y);
+}`;
 const projection=`
 vec3 sunSpace(vec3 p) {
   return vec3((p.xz-p.y*vec2(.64,.42))/38., .80-p.y/24.);
@@ -32,7 +45,8 @@ uniform float theme;
 uniform highp sampler2DShadow shadows;
 out vec4 col;
 ${projection}
-float hash(vec2 v){return fract(sin(dot(v,vec2(45.721,97.13)))*37451.33);}
+${textureNoise}
+uniform highp sampler2D floorLight;
 float shade(){
   vec3 uv=sunSpace(p+n*.022)*.5+.5;
   if(any(lessThan(uv,vec3(0.)))||any(greaterThan(uv,vec3(1.))))return 1.;
@@ -49,27 +63,73 @@ void main(){
   float key=max(0.,dot(light,n))*exposure;
   vec3 base=tint;
   vec2 tile=abs(n.y)>.5?p.xz:vec2(dot(p.xz,vec2(1.)),p.y);
+  float rim=1.-clamp(abs(dot(n,dir)),0.,1.);
+  float gloss=max(0.,dot(n,normalize(dir+light)));
+  float occlusion=1.;
   if(material==1.||material==2.){
-    vec2 grid=abs(fract(tile/(material==1.?3.:2.4))-.5);
-    float seam=smoothstep(.492,.499,max(grid.x,grid.y));
-    base*=1.-.17*seam-.035*hash(floor(tile*18.))-.045*hash(floor(tile/3.));
-    if(material==2.) base*=.72+.28*smoothstep(0.,1.,p.y);
+    bool floorFace=material==1.;
+    bool bazaar=theme==1.;
+    vec2 cell=bazaar?(floorFace?vec2(1.25,.86):vec2(1.6,.65)):vec2(3.,2.4);
+    vec2 t=tile/cell;
+    if(bazaar) t.x+=.5*mod(floor(t.y),2.);
+    float aa=max(.001,length(fwidth(t)));
+    vec2 grid=abs(fract(t)-.5);
+    float seam=1.-smoothstep(.002,.006+aa,.5-max(grid.x,grid.y));
+    float grain=noise2(tile*1.8)*.62+noise2(tile*8.1)*.23+noise2(tile*26.)*.15;
+    float fleck=hash(floor(tile*120.));
+    base*=.90+.16*grain+.073*(fleck-.5)-.067*hash(floor(t))-.2*seam*min(1.,.009/aa);
+    if(floorFace) {
+      occlusion=texture(floorLight,p.xz/60.+.5).r;
+      float wear=noise2(tile*.37+grain*.47);
+      base*=.85+.19*wear;
+      if(theme==2.) base+=vec3(.1,.11,.14)*smoothstep(.54,.79,wear);
+      if(theme==0.) {
+        float track=abs(abs(p.x)-1.52-.29*sin(.37*p.y+.24*p.z));
+        base*=1.-.12*(1.-smoothstep(.09,.24,track))*(.3+.7*grain);
+      }
+    } else {
+      float stain=noise2(vec2(tile.x*6.,p.y*.66));
+      base*=.60+.40*smoothstep(-.35,1.3,p.y-.4*stain);
+      base*=1.-.15*stain*stain;
+    }
   }
-  if(material==4.){
-    float a=sin(tile.x*44.+tile.y*55.)*.5+.5;
-    base=mix(base,base*vec3(.6,.8,1.25),a*.64);
-    base+=pow(1.-abs(dot(n,dir)),3.)*vec3(.14,.3,.34);
+  vec3 ambient=mix(vec3(.39,.47,.59),vec3(.63,.72,.82),n.y*.5+.5);
+  vec3 lit=base*(ambient+key*vec3(.67,.57,.44))*occlusion;
+  if(material==1.) lit+=vec3(.11,.12,.14)*pow(rim,4.)*exposure;
+  if(pass==2){
+    // Broad camera-relative softbox, warm upper key and cool edge fill.
+    float mainLight=max(0.,dot(n,normalize(vec3(-.46,.85,.56))));
+    lit=base*(vec3(.46,.55,.73)+vec3(.76,.73,.65)*mainLight+.10*n.y);
+    lit+=vec3(.21,.24,.31)*pow(rim,3.)+vec3(.16,.11,.065)*max(0.,-n.z)*max(0.,n.x);
   }
-  vec3 lit=base*(vec3(.56,.65,.78)+.09*n.y+key*vec3(.60,.53,.40));
-  if(pass==2)lit=base*(.72+.29*n.y+.21*n.x+.12*n.z)+vec3(.13)*pow(max(0.,dot(n,normalize(dir+light))),14.);
-  if(material==3.)lit=tint*1.15;
+  if(material==4.||material==5.){
+    vec3 reflected=reflect(-dir,n);
+    float band=smoothstep(.4,.57,reflected.y)-smoothstep(.63,.8,reflected.y);
+    float spec=pow(gloss,28.)*.31+pow(gloss,112.)*.35;
+    lit+=vec3(.8,.91,1.)*(spec+.115*band+.13*pow(rim,3.))*(pass==2?1.:exposure*.78+.22);
+    if(material==4.){
+      float stripe=smoothstep(.69,.76,fract((tile.x+tile.y*.72)*23.));
+      lit*=1.-.16*stripe;
+      lit+=.09*base+.10*pow(rim,2.);
+    }
+  }
+  if(material==6.) lit*=.94+.06*hash(floor(tile*230.));
+  if(material==7.) {
+    vec3 refl=reflect(-dir,n);
+    float haze=smoothstep(-.19,.58,refl.y);
+    float horizon=smoothstep(.02,.065,refl.y)-smoothstep(.07,.12,refl.y);
+    float glint=smoothstep(.74,.78,abs(refl.x+.13*refl.y));
+    lit=base*(.49+.97*haze)+vec3(.23,.39,.57)*pow(rim,2.)+
+        vec3(.72,.89,1.)*(.4*horizon+glint*.31+.63*pow(gloss,17.)+.18*haze);
+  }
+  if(material==3.)lit=tint*1.21;
   if(pass!=2){
-    float fog=1.-exp(-.00023*dot(eye-p,eye-p));
+    float fog=1.-exp(-.000195*dot(eye-p,eye-p));
     if(theme==1.) lit*=vec3(1.07,.98,.88);
     if(theme==2.) lit*=vec3(.84,.92,1.08);
     lit=mix(lit,theme==1.?vec3(1.,.72,.46):theme==2.?vec3(.5,.72,.91):vec3(.77,.851,.86),fog);
   }
-  col=vec4(lit,1.);
+  col=vec4(max(vec3(0.),(lit-.41)*1.057+.41),1.);
 }`;
 const skyVertex=`#version 300 es
 out vec2 uv;
@@ -84,6 +144,7 @@ uniform float theme;
 uniform mat3 camera;
 uniform vec2 scale;
 out vec4 col;
+${textureNoise}
 void main(){
   vec3 d=normalize(transpose(camera)*vec3(uv/scale,-1.));
   vec3 c=mix(vec3(.91,.89,.79),vec3(.22,.59,.82),smoothstep(-.06,.68,d.y));
@@ -91,6 +152,17 @@ void main(){
   if(theme==2.) {
     c=mix(vec3(.68,.82,.97),vec3(.07,.12,.31),smoothstep(-.1,.57,d.y));
     c+=vec3(.03,.42,.28)*exp(-10.*abs(d.y-.44-.08*sin(9.*d.x+6.*d.z)));
+  }
+  vec2 cloudUV=d.xz/max(.13,d.y+.13)*vec2(1.72,2.89);
+  float f=noise2(cloudUV)*.57+noise2(cloudUV*2.35)*.26+noise2(cloudUV*4.89)*.13+noise2(cloudUV*11.)*.04;
+  float clouds=smoothstep(.41,.75,f)*smoothstep(.025,.26,d.y);
+  if(theme==2.){
+    float stars=step(.9985,hash(floor(d.xz*510.)))*smoothstep(.21,.55,d.y);
+    c+=stars*.74;
+    c+=vec3(.04,.23,.19)*(.4+noise2(vec2(d.x*61.+d.z*31.,d.y*3.)))*
+      exp(-23.*abs(d.y-.48-.08*sin(9.*d.x+6.*d.z)));
+  } else {
+    c=mix(c,theme==1.?vec3(1.,.73,.54):vec3(.96,.96,.98),clouds*.61);
   }
   float sun=max(0.,dot(d,normalize(vec3(-.63,.44,-1.))));
   if(theme!=2.)c+=vec3(1.,.75,.45)*(.32*pow(sun,11.)+.52*pow(sun,180.)+smoothstep(.9982,.9987,sun));
@@ -117,18 +189,43 @@ out vec4 col;
 void main(){col=vec4(1.);}`);
   const fixed=gl.createBuffer(), dynamic=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,fixed);
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(staticMesh.data),gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER,staticMesh.data,gl.STATIC_DRAW);
   let fixedCount=staticMesh.data.length/10;
-  staticMesh.data=[];
+  staticMesh=null;
   function draw(pass,mesh) {
     gl.uniform1i(gl.getUniformLocation(pass===0?depth:world,'pass'),pass);
     gl.bindBuffer(gl.ARRAY_BUFFER,mesh?dynamic:fixed);
-    if (mesh) gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.data),gl.STREAM_DRAW);
+    if (mesh) gl.bufferData(gl.ARRAY_BUFFER,mesh.data,gl.STREAM_DRAW);
     for (let i=0;i<4;i++) {
       gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(i,i===3?1:3,gl.FLOAT,false,40,i*12);
     }
     gl.drawArrays(gl.TRIANGLES,0,mesh?mesh.data.length/10:fixedCount);
+  }
+  // Cache ambient occlusion on the floor when a map loads. The expensive
+  // distance queries never run per pixel or during normal frame updates.
+  const floorLight=gl.createTexture();
+  function bakeOcclusion() {
+    const size=256,ao=new Uint8Array(size*size).fill(255);
+    for(const b of walls) {
+      if(b.y0>.1) continue;
+      const lo=v=>Math.max(0,Math.floor((v+28)*size/60));
+      const hi=v=>Math.min(size,Math.ceil((v+32)*size/60));
+      for(let z=lo(b.z0);z<hi(b.z1);z++) for(let x=lo(b.x0);x<hi(b.x1);x++){
+        const dx=Math.max(0,Math.abs((x+.5)*60/size-30-b.x)-b.w/2);
+        const dz=Math.max(0,Math.abs((z+.5)*60/size-30-b.z)-b.d/2);
+        const shade=1-.52*Math.exp(-2.4*Math.hypot(dx,dz));
+        ao[z*size+x]=Math.round(ao[z*size+x]*shade);
+      }
+    }
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D,floorLight);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,size,size,0,gl.RED,gl.UNSIGNED_BYTE,ao);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.useProgram(world);
+    gl.uniform1i(gl.getUniformLocation(world,'floorLight'),1);
   }
   const shadow=gl.createTexture(), fb=gl.createFramebuffer();
   gl.bindTexture(gl.TEXTURE_2D,shadow);
@@ -140,9 +237,10 @@ void main(){col=vec4(1.);}`);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadow,0);
   gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
   function loadMap(mesh,theme) {
+    bakeOcclusion();
     if (mesh) {
       gl.bindBuffer(gl.ARRAY_BUFFER,fixed);
-      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.data),gl.STATIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER,mesh.data,gl.STATIC_DRAW);
       fixedCount=mesh.data.length/10;
     }
     for (const p of [sky,world]) {

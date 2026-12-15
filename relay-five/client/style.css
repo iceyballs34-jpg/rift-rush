@@ -279,3 +279,14 @@ legend,.options label,footer{font-size:12px}
   #invite{padding:8px}
 }
 @media(max-width:400px){#mapInfo small{display:none}#choices button{font-size:11px;padding:0 4px}}
+#network button{padding-inline:5px;font-size:clamp(11px,1vw,14px)}
+#duelRoom{border-color:#ff915eaa!important;color:#ffab85!important}
+#duelInfo{padding:10px 12px;border-left:2px solid var(--hot);background:#ffffff0b;color:#ffccaa}
+#room .primary:disabled{background:#374553;color:#eaf5ff;opacity:1}
+#shop .grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+#shop.panel{width:min(96vw,1130px)}
+@media(max-width:960px){#shop .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:540px){#shop .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+html:not([data-local]) #duelBadge{display:none}
+#duelBadge{color:var(--hot)}

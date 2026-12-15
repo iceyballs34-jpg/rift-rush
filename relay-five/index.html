@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Relay Five · 5v5</title>
-  <link rel="stylesheet" href="./client/style.css?v=4">
+  <title>Relay Five · Arena</title>
+  <link rel="stylesheet" href="./client/style.css?v=5">
   <link rel="icon" href="./client/mark.svg">
 </head>
 <body>
@@ -15,7 +15,7 @@
       <button id="help">CONTROLS <kbd>H</kbd></button>
     </header>
     <section id="intro">
-      <div class="eyebrow"><i></i> 5V5 &nbsp; / &nbsp; CORE DEFUSAL</div>
+      <div class="eyebrow"><i></i> 5V5 DEFUSAL <span id="duelBadge"> / 1V1 DUEL</span></div>
       <h1>RELAY<br><em>FIVE</em></h1>
       <div class="subtitle">First to 7 rounds &nbsp;·&nbsp; Solo or with friends</div>
       <form id="join">
@@ -32,7 +32,8 @@
         </div>
         <button id="deploy" type="submit">PLAY SOLO</button>
         <div id="network">
-          <button id="hostRoom" type="button">Host room</button>
+          <button id="hostRoom" type="button">Host 5v5</button>
+          <button id="duelRoom" type="button">Host 1v1</button>
           <button id="joinRoom" type="button">Join room</button>
         </div>
         <div id="error" role="status"></div>
@@ -44,7 +45,7 @@
         <div id="choices" role="group" aria-label="Select a map"></div>
       </div>
     </section>
-    <footer><span><i></i> <span id="arenaLabel">SWITCHYARD</span></span><span>60 HZ &nbsp; • &nbsp; 5V5 ROOMS</span></footer>
+    <footer><span><i></i> <span id="arenaLabel">SWITCHYARD</span></span><span>60 HZ &nbsp; • &nbsp; 5V5 + 1V1</span></footer>
   </main>
   <dialog id="room">
     <div class="heading"><span id="roomTitle">Join room</span><button id="exitRoom">CLOSE ×</button></div>
@@ -62,11 +63,12 @@
       <div id="invite"><strong id="codeText"></strong><button id="copyLink">Copy link</button></div>
       <p id="roomStatus" role="status"></p>
       <div id="roomMap"></div>
+      <p id="duelInfo" hidden>1v1 · Elimination · First to 7<br>60 seconds · $8,000 each round · No bots</p>
       <ul id="people"></ul>
       <button class="primary" id="startRoom">Start match</button>
     </div>
     <p id="roomError" role="alert"></p>
-    <p id="privacy">Play with people you trust. Rooms use PeerJS for direct play and Metapage for encrypted relay if needed. Keep the host tab open. Bots fill empty seats.</p>
+    <p id="privacy">Play with people you trust. Rooms use PeerJS for direct play and Metapage for encrypted relay if needed. Keep the host tab open. Bots fill empty seats in 5v5 only.</p>
   </dialog>
   <dialog id="guide">
     <div class="heading">Controls <button id="back">CLOSE ×</button></div>

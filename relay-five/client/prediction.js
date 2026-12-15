@@ -35,7 +35,7 @@ export class Prediction {
       const older=a.players.find(q=>q.id===p.id);
       if (!older||!older.alive) return p;
       const out={...p};
-      for (const k of ['x','y','z','pitch']) out[k]=older[k]+(p[k]-older[k])*f;
+      for (const k of ['x','y','z','pitch','travel','height','vx','vz']) out[k]=older[k]+(p[k]-older[k])*f;
       out.yaw=older.yaw+angle(p.yaw-older.yaw)*f;
       return out;
     });

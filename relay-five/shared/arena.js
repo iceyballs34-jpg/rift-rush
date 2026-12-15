@@ -20,11 +20,13 @@ export const maps = {
   frostline:{name:'Frostline',route:'Polar research station',sites:[[-17,-5],[13,-13]],sky:2,
     view:[-10,4.1,5.3,-.85,-.04]}
 };
-export let mapId,sites,walls;
-export function useMap(id='switchyard') {
+export let mapId,sites,walls,duelMap;
+export function useMap(id='switchyard',duel=false) {
   if (typeof id!=='string'||!Object.hasOwn(maps,id)) id='switchyard';
-  if (id===mapId) return;
+  if (id===mapId&&duel===duelMap) return;
+  duelMap=duel;
   mapId=id;
+  if(duel) return duelCourt(id);
   sites=maps[id].sites.map(([x,z],i)=>({x,z,y:0,name:i?'B':'A'}));
   walls=[];
   for (const s of [-1,1]) {
@@ -32,6 +34,24 @@ export function useMap(id='switchyard') {
     block(0,26.5*s,48,1,5,'boundary');
   }
   ({switchyard,solstice,frostline})[id]();
+}
+
+// Compact, rotationally symmetric duel variants. Geometry and line of sight
+// are shared by the renderer, collision, and the radar. Each spawn faces cover.
+function duelCourt(id) {
+  sites=[];walls=[];
+  const polar=id==='frostline',market=id==='solstice';
+  for(const k of [-1,1]) {
+    block(11.5*k,0,1,30,4.2,'boundary');
+    block(0,14.5*k,22,1,4.4,'boundary');
+    block(-6.6*k,8.5*k,3.5,3.2,4.2);
+    block(5.2*k,7.6*k,3,2,1.2,'crate','ply');
+    block(2.3*k,3.5*k,2.5,polar?4:2,market?3.3:2.5,market?'hall':'freight',market?'stone':'alloy');
+    block(-7.6*k,1.7*k,market?4:2.5,2,polar?1.2:2,'crate','ply');
+  }
+  if(market) block(0,0,2,2,2.65);
+  else if(polar) block(0,0,3,.8,2.05,'screen','ply');
+  else block(0,0,3,2.8,2.45,'freight','alloy');
 }
 
 export const siteAt = p => sites.find(s=>flat(p,s)<=3.8 && p.y<0.45);

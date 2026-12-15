@@ -9,7 +9,7 @@ const prefix='relay5-v'+VERSION+'-';
 const cleanCode=s=>String(s||'').replace(/[\s-]/g,'').toUpperCase();
 export const validCode=s=>/^[A-HJ-NP-Z2-9]{16}$/.test(cleanCode(s));
 export const inviteCode=()=>cleanCode(new URLSearchParams(location.hash.slice(1)).get('room'));
-export const invitation=code=>location.href.split('#')[0]+'#room='+code;
+export const invitation=(code,duel=false)=>location.href.split('#')[0]+'#room='+code+(duel?'&mode=duel':'');
 
 // Browser hosts are untrusted. Keep markup, arbitrary keys and excessive payloads
 // out of the HUD. Local and remote transports use the same data contract.
@@ -33,7 +33,7 @@ export function fromHost(m) {
     p.util.every(id=>Object.hasOwn(catalog,id))&&typeof p.name==='string';
   return m.room===true&&Number.isSafeInteger(m.tick)&&valid(m.me)&&(!m.watch||valid(m.watch))
     &&['players','board','events','radar','fields','feed','projectiles','drops','score'].every(k=>Array.isArray(m[k]))
-    &&m.board.length===10&&m.board.every(p=>typeof p.name==='string'&&p.name.length>0);
+    &&m.board.length===(m.duel?2:10)&&m.board.every(p=>typeof p.name==='string'&&p.name.length>0);
 }
 
 // Only the multiplayer screen loads the pinned MIT-licensed signaling client.
@@ -79,7 +79,7 @@ function tabPort(code,id,host) {
 export function connectRoom({host,code,profile,status,roster,match,fail}) {
   code=host?token(16):cleanCode(code);
   if(!validCode(code)) throw Error('Enter the 16-character room code.');
-  const sim=host?new Room(profile.arena):null;
+  const sim=host?new Room(profile.arena,profile.duel===true):null;
   const peers=new Map();
   const local=typeof BroadcastChannel==='function'?new BroadcastChannel(prefix+code):null;
   let peer,closed=false,upstream,clock,discovery,iceTimer,lastHost=performance.now();
@@ -106,7 +106,7 @@ export function connectRoom({host,code,profile,status,roster,match,fail}) {
   function deliver(m) {
     if (closed) return;
     if (m.type==='end') return stop('The host ended the match.');
-    if (m.type==='full') return stop('Room full. All ten seats are occupied.');
+    if (m.type==='full') return stop('Room full. All seats are occupied.');
     if (m.type==='roster') roster(m);
     else if (m.ping) send({type:'pong',nonce:m.ping});
     else {started=true;match(m);}
@@ -125,6 +125,7 @@ export function connectRoom({host,code,profile,status,roster,match,fail}) {
     port.closed=()=>{
       if(closed||peers.get(id)!==port) return;
       peers.delete(id);sim.remove(id);port.close();
+      if(sim.ended) stop('Your opponent left the duel. Host a new 1v1 to play again.');
     };
     port.receive=m=>{
       if(closed||peers.get(id)!==port||!m||typeof m!=='object') return;
@@ -297,6 +298,7 @@ export function connectRoom({host,code,profile,status,roster,match,fail}) {
   function start() {
     if(!host||closed||started) return;
     sim.start();
+    if(!sim.started) return;
     let last=performance.now(),acc=0;
     clock=setInterval(()=>{
       const now=performance.now();

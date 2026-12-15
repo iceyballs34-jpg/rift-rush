@@ -14,7 +14,7 @@ export function purchase(p,id,phase) {
   const spec=catalog[id];
   if (!spec.price || p.money<spec.price) return false;
   if (id==='kit') {
-    if (p.team!==1||p.kit) return false;
+    if (p.duel||p.team!==1||p.kit) return false;
     p.kit=true;
   } else if (id==='vest'||id==='helm') {
     if (p.armor===100&&(id==='vest'||p.helmet)) return false;
@@ -36,14 +36,16 @@ export function startRound(g) {
   g.drops=[]; g.fields=[]; g.projectiles=[]; g.feed=[]; g.history=[];
   g.events=[];
   for (const p of g.players) {
-    if (!p.alive) Object.assign(p,newKit());
+    if (!p.alive||g.duel) Object.assign(p,newKit());
     if (!p.inv[2]) p.inv[2]=item('pip');
     p.inv[5]=null;
     for (const h of p.inv) if (h) Object.assign(h,item(h.id));
     Object.assign(p,spawn(p.id),{alive:true,hp:100,flash:0,work:0,task:'',
       damageBy:{},points:0,brain:{},use:false});
+    if(g.duel) Object.assign(p,{duel:true,money:8000,x:0,z:p.team?-11:11,yaw:p.team?Math.PI:0});
     ready(p);
   }
+  if(g.duel) return;
   const carrier=g.players.find(p=>!p.team&&!p.bot)||g.players[0];
   carrier.inv[5]=item('core');
 }
@@ -91,7 +93,7 @@ function interact(g,p) {
 export function advanceRound(g) {
   g.left--;
   if (g.phase==='freeze') {
-    if (g.left<=0) {g.phase='live';g.left=LIVE;}
+    if (g.left<=0) {g.phase='live';g.left=g.duel?60*HZ:LIVE;}
     return;
   }
   if (g.phase==='over') {
@@ -100,6 +102,15 @@ export function advanceRound(g) {
       else startRound(g);
     }
     return;
+  }
+  if(g.duel) {
+    const [a,b]=g.players;
+    if(a.alive&&b.alive&&g.left>0) return;
+    if(a.hp===b.hp) {
+      Object.assign(g,{phase:'over',left:3*HZ,winner:null,reason:'Draw'});
+      return;
+    }
+    return finish(g,a.hp>b.hp?0:1,a.alive&&b.alive?'More health at time':'Duel won');
   }
   if (g.left<=0) return g.bomb?finish(g,0,'Core discharged'):finish(g,1,'Time expired');
   if (!g.players.some(p=>p.alive&&p.team===1)) return finish(g,0,'Sector secured');

@@ -5,7 +5,7 @@ export const eye = p => ({x:p.x,y:p.y+p.height-.15,z:p.z});
 export const speed = p => Math.hypot(p.vx,p.vz);
 export function spawn(id) {
   return {x:(id%5-2)*1.85, y:0, z:id<5?22:-22, vx:0,vy:0,vz:0,
-    height:STAND, tucked:false, grounded:true, yaw:id<5?0:Math.PI, pitch:0, stride:0};
+    height:STAND, tucked:false, grounded:true, yaw:id<5?0:Math.PI, pitch:0, travel:0, stride:0};
 }
 export function hitboxes(p) {
   const h=p.height, lean=clamp(p.vx*.012,-.07,.07), forward=clamp(p.vz*.012,-.07,.07);
@@ -69,6 +69,7 @@ export function move(p,c) {
   p.vx/=limit; p.vz/=limit;
   p.vy-=20*DT;
   collide(p);
+  p.travel+=p.grounded?speed(p)*DT:0;
   p.stride+=p.grounded?speed(p)*DT:0;
   if (p.stride>2.1) {
     p.stride=0;

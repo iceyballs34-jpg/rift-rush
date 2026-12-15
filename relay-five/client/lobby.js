@@ -20,11 +20,12 @@ function drawPlan() {
 }
 export function mapSelect(renderer) {
   let shown='switchyard';
-  function select(id) {
+  function select(id,duel=false) {
     if(!Object.hasOwn(maps,id)) return;
-    useMap(id);
-    if(shown!==id) renderer.loadMap(yard(),maps[id].sky);
-    shown=id;
+    useMap(id,duel);
+    const variant=duel?id+'-duel':id;
+    if(shown!==variant) renderer.loadMap(yard(),maps[id].sky);
+    shown=variant;
     el('arenaName').textContent=maps[id].name;
     el('arenaLabel').textContent=maps[id].name.toUpperCase();
     el('route').textContent=maps[id].route;
@@ -44,7 +45,7 @@ export function mapSelect(renderer) {
 export function roomMenu({profile,play,onStart,onLeave}) {
   const modal=el('room');
   let room=null,session=0,entered=false;
-  let preference=-1;
+  let preference=-1,duel=false;
   const sides=[...document.querySelectorAll('[data-side]')];
   sides.forEach((btn,i)=>btn.onclick=()=>{
     preference=i-1;
@@ -53,7 +54,7 @@ export function roomMenu({profile,play,onStart,onLeave}) {
   const library=import('./rooms.js');
   async function share(button) {
     if(!room) return;
-    const link=(await library).invitation(room.code);
+    const link=(await library).invitation(room.code,duel);
     try {await navigator.clipboard.writeText(link);button.textContent='Copied';}
     catch {button.textContent='Share the code';}
     setTimeout(()=>button.textContent='Copy link',2200);
@@ -64,27 +65,33 @@ export function roomMenu({profile,play,onStart,onLeave}) {
     el('roomDetails').hidden=true;
     if(location.hash.startsWith('#room=')) history.replaceState(null,'',location.pathname+location.search);
     if(entered) {entered=false;onLeave();}
+    else if(duel) useMap(mapId);
   }
   function open(code='') {
     el('roomError').textContent='';
     el('roomCode').value=code;el('guestName').value=profile().name;
-    el('roomTitle').textContent='Join room';
+    duel=new URLSearchParams(location.hash.slice(1)).get('mode')==='duel';
+    el('guestSide').hidden=duel;
+    el('roomTitle').textContent=duel?'Join 1v1':'Join room';
     el('findRoom').hidden=false;el('waiting').hidden=true;
     if(!modal.open) modal.showModal();
   }
-  async function connect(host) {
+  async function connect(host,one=false) {
     if (room) return;
+    if(host) duel=one;
     const id=++session;
     const {connectRoom,validCode}=await library;
     if(id!==session) return;
     const code=el('roomCode').value;
     if(!host&&!validCode(code)) {el('roomError').textContent='Check the 16-character code.';return;}
     if(!modal.open) modal.showModal();
-    el('roomError').textContent='';el('roomTitle').textContent=host?'Your room':'Joining room';
+    el('roomError').textContent='';el('roomTitle').textContent=host?(duel?'Your duel':'Your room'):'Joining room';
     el('findRoom').hidden=true;el('waiting').hidden=false;
     el('roomMap').textContent='';el('people').replaceChildren();
     el('startRoom').hidden=!host;el('invite').hidden=!host;
-    const player=profile();
+    el('duelInfo').hidden=!duel;
+    el('startRoom').disabled=duel;
+    const player={...profile(),duel};
     if(!host) {player.name=el('guestName').value;player.team=preference;}
     function fail(reason) {
       if(id!==session) return;
@@ -96,7 +103,11 @@ export function roomMenu({profile,play,onStart,onLeave}) {
       room=connectRoom({host,code,profile:player,fail,
         status:message=>{el('roomStatus').textContent=message;},
         roster:r=>{
-          el('roomMap').textContent=maps[r.arena].name+'  ·  '+r.players.length+' / 10 players';
+          duel=r.duel===true;
+          el('duelInfo').hidden=!duel;
+          el('roomMap').textContent=maps[r.arena].name+' · '+r.players.length+(duel?' / 2 players':' / 10 players');
+          el('startRoom').disabled=duel&&r.players.length!==2;
+          el('startRoom').textContent=duel?(r.players.length===2?'Start duel':'Waiting for opponent'):'Start match';
           if(!host) {
             el('roomTitle').textContent='Room joined';
             el('roomStatus').textContent='Waiting for the host to start…';
@@ -104,7 +115,7 @@ export function roomMenu({profile,play,onStart,onLeave}) {
           const rows=r.players.map(a=>{
             const li=document.createElement('li');
             const tag=document.createElement('b');
-            tag.className=a.team?'t1':'t0';tag.textContent=a.team?'DEFEND':'ATTACK';
+            tag.className=a.team?'t1':'t0';tag.textContent=duel?(a.team?'CYAN':'ORANGE'):(a.team?'DEFEND':'ATTACK');
             li.textContent=a.name+(a.id===r.me?' (you)':'');li.append(tag);
             return li;
           });
@@ -112,6 +123,7 @@ export function roomMenu({profile,play,onStart,onLeave}) {
         },
         match:state=>{
           if(id!==session) return;
+          if(state.room) duel=state.duel===true;
           if(!entered) {
             entered=true;modal.close();
             onStart(room.send,host);
@@ -129,6 +141,7 @@ export function roomMenu({profile,play,onStart,onLeave}) {
   el('copyLink').onclick=()=>share(el('copyLink'));
   el('copyAgain').onclick=()=>share(el('copyAgain'));
   el('startRoom').onclick=()=>room?.start();
+  el('duelRoom').onclick=()=>connect(true,true);
   el('hostRoom').onclick=()=>connect(true);
   el('joinRoom').onclick=()=>open();
   el('findRoom').onsubmit=e=>{e.preventDefault();connect(false);};

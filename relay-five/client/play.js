@@ -1,3 +1,4 @@
+import {showcase} from './operator.js';
 import {mapId,angle,clamp,DT} from '../shared/arena.js';
 import {eye} from '../shared/movement.js';
 import {neutral} from '../shared/input.js';
@@ -32,7 +33,7 @@ const tips=[
   ['Plant or defuse while still','Hold E'],['Buy during freeze time','B'],['Scoreboard','Hold Tab'],['Release mouse','Esc']
 ];
 if (touch) {
-  el('guide').querySelector('p').textContent='Carry the core to A or B. Hold Use while standing still to plant. Defenders hold Use near the active core to defuse it. Landscape gives you more room.';
+  el('guide').querySelector('p').textContent='In 1v1, win by elimination or higher health at timeout. In 5v5, carry the core to A or B. Hold Use while standing still to plant. Defenders hold Use near the active core to defuse it. Landscape gives you more room.';
   tips.splice(0,tips.length,['Move / walk slowly','Left stick'],['Look around','Drag the view'],
     ['Fire and aim','Drag Fire'],['Select / cycle utility','Tap an item'],['Plant / defuse','Hold Use'],
     ['Pick up nearby gear','Tap the prompt'],['See the scoreboard','Hold Stats']);
@@ -152,7 +153,7 @@ function receive(msg) {
   if (msg.ping) {send({type:'pong',nonce:msg.ping});return;}
   if (msg.error) {el('error').textContent=msg.error;return;}
   if (msg.notice) {notice(msg.notice);return;}
-  if (msg.arena!==mapId) selectMap(msg.arena);
+  if (!net.state||msg.arena!==mapId) selectMap(msg.arena,!!msg.duel);
   el('ready').hidden=!!msg.room;
   el('phaseActions').hidden=msg.phase!=='freeze'||!(touch||dragLook);
   const prev=net.state;
@@ -232,7 +233,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const elapsed=Math.min(.1,(now-last)/1000);last=now;
   if (!connected()) {
-    if (now-menuTime>50||!menuTime) {render(menuCam(now/1000));menuTime=now;}
+    if (now-menuTime>50||!menuTime) {render(menuCam(now/1000),null,innerWidth>730?showcase(now/1000,team,skin,innerWidth/innerHeight):null);menuTime=now;}
     return;
   }
   if (browserMode&&!online&&((!locked()&&el('shop').hidden)||document.hidden)) return;
@@ -266,6 +267,7 @@ try {
       }
     },
     onLeave() {
+      selectMap(mapId,false);
       net=null;localSend=null;online=false;paused=false;
       clearInput();document.exitPointerLock?.();
       el('shop').hidden=true;el('hud').hidden=true;el('lobby').hidden=false;
