@@ -1,10 +1,11 @@
-import {faceplate,harness} from './suits.js?v=0e7a5606546f';
-import {knifeArt} from './knives.js?v=0e7a5606546f';
-import {Mesh} from './mesh.js?v=0e7a5606546f';
-import {speed} from '../shared/movement.js?v=0e7a5606546f';
-import {clamp} from '../shared/arena.js?v=0e7a5606546f';
-import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=0e7a5606546f';
-import {emitter,glove,skins,bladeTints} from './gear-art.js?v=0e7a5606546f';
+import {gesture} from './inspect.js?v=6d35b87a03ed';
+import {faceplate,harness} from './suits.js?v=6d35b87a03ed';
+import {knifeArt} from './knives.js?v=6d35b87a03ed';
+import {Mesh} from './mesh.js?v=6d35b87a03ed';
+import {speed} from '../shared/movement.js?v=6d35b87a03ed';
+import {clamp} from '../shared/arena.js?v=6d35b87a03ed';
+import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=6d35b87a03ed';
+import {emitter,glove,skins,bladeTints} from './gear-art.js?v=6d35b87a03ed';
 
 const dark='#121c29',cloth='#253244',plate='#485b73',edge='#728499',black='#080f19';
 const trim=['#ff6125','#13c6e7'], glow=['#ffd780','#93ffff'];
@@ -139,13 +140,13 @@ export function operator(m,p,t,show=false,detail=false) {
   const id=p.gun||'pip',spec=catalog[id]||catalog.pip;
   const reloading=p.state==='reload'?Math.sin(Math.PI*p.ticks/(spec.reload||112)):0;
   const inspect=p.state==='inspect'?Math.min(1,Math.max(0,1-p.ticks/INSPECT_TICKS)):0;
-  const lift=Math.sin(Math.PI*inspect);
+  const motion=gesture(id,inspect),lift=motion.lift;
   const cuff=id==='knife'?(bladeTints[p.blade]||bladeTints[0]):skins[p.skin]||c;
-  const aim=show?-1.16:-.135-.84*lift,vertical=show?.23+breath*1.6:clamp(p.pitch,-.85,.85)+reloading*.54;
+  const aim=show?-1.16:-.135+motion.yaw*.64,vertical=show?.23+breath*1.6:clamp(p.pitch,-.85,.85)+reloading*.54;
   const center=show?[.088,chest-.17,-.379]:[.116,chest-.04+vertical*.28,-.428+Math.abs(vertical)*.056];
   const wrists=[];
-  m.local(...center,aim,vertical+.18*lift,show?-.12:lift*.29,()=>{
-    if(spec.mag) emitter(m,id,skins[p.skin]||skins[0],reloading,false,detail,.93);
+  m.local(...center,aim,vertical+.12*lift+.49*motion.pitch,show?-.12:motion.roll*.72,()=>{
+    if(spec.mag) emitter(m,id,skins[p.skin]||skins[0],reloading,false,detail,.93,inspect);
     else if(id==='knife') knifeArt(m,p.blade,cuff,inspect,p.state==='draw'?p.ticks/21:0);
     else m.tube(0,0,0,.071,.157,c,'y',10,5);
     for(const k of [-1,1]){

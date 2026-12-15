@@ -1,4 +1,4 @@
-import {alias,directory,required,isQueued} from './directory.js?v=0e7a5606546f';
+import {alias,directory,required,isQueued} from './directory.js?v=6d35b87a03ed';
 const el=id=>document.getElementById(id);
 const label={idle:'Lobby',link:'Joining',game:'Playing','1v1':'1v1 queue','5v5':'5v5 queue',p1v1:'Party 1v1',p5v5:'Party 5v5'};
 
@@ -44,7 +44,7 @@ export function onlineMenu(match,canLead) {
       status.textContent=label[p.mode];row.append(status);return row;
     }));
   }
-  const dir=directory({draw,channel:location.hostname.endsWith('.github.io')?'v6':'test-v6',
+  const dir=directory({draw,channel:location.hostname.endsWith('.github.io')?'v7':'test-v7',
     match:info=>{
       if(!queued||!modal.open) {dir.state('idle');return;}
       queued=false;modal.close();match(info);

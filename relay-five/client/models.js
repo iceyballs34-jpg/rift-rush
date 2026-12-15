@@ -1,12 +1,15 @@
-import {beacons} from './world-art.js?v=0e7a5606546f';
-import {skins,bladeTints} from './gear-art.js?v=0e7a5606546f';
-import {knifeArt,ease} from './knives.js?v=0e7a5606546f';
-import {operator} from './operator.js?v=0e7a5606546f';
-import {emitter,sleeve,glove,sizeOf} from './gear-art.js?v=0e7a5606546f';
-import {maps,mapId} from '../shared/arena.js?v=0e7a5606546f';
-import {Mesh} from './mesh.js?v=0e7a5606546f';
-import {speed} from '../shared/movement.js?v=0e7a5606546f';
-import {catalog,equipped,INSPECT_TICKS} from '../shared/equipment.js?v=0e7a5606546f';
+import {beacons} from './world-art.js?v=6d35b87a03ed';
+import {skins,bladeTints} from './gear-art.js?v=6d35b87a03ed';
+import {knifeArt} from './knives.js?v=6d35b87a03ed';
+import {bladeModel} from '../shared/finishes.js?v=6d35b87a03ed';
+import {constellation} from './frames.js?v=6d35b87a03ed';
+import {gesture,bladeGesture,envelope} from './inspect.js?v=6d35b87a03ed';
+import {operator} from './operator.js?v=6d35b87a03ed';
+import {emitter,sleeve,glove,sizeOf} from './gear-art.js?v=6d35b87a03ed';
+import {maps,mapId,HZ} from '../shared/arena.js?v=6d35b87a03ed';
+import {Mesh} from './mesh.js?v=6d35b87a03ed';
+import {speed} from '../shared/movement.js?v=6d35b87a03ed';
+import {catalog,equipped,INSPECT_TICKS} from '../shared/equipment.js?v=6d35b87a03ed';
 
 
 const dark='#15212f',metal='#344358',rubber='#0c141e',white='#e6e8e3',mint='#36ffd1';
@@ -16,8 +19,15 @@ export function menuCam(t) {
   const [x,y,z,yaw,pitch]=maps[mapId].view;
   return {x,y,z,yaw:yaw+.015*Math.sin(t*.16),pitch,fov:1.17};
 }
-function capsule(m,id) {
+function capsule(m,id,u=0,energy=0) {
   const c=kinds[id];
+  const pulse=energy*envelope(u,.16,.31,.54,.8);
+  if(pulse>.015){
+    const points={frag:5,flash:8,smoke:4,fire:3,core:6}[id];
+    m.local(0,.136+.105*pulse,0,Math.PI/2,0,0,()=>{
+      constellation(m,points,.078*pulse,u*8,c,pulse);
+    });
+  }
   if (id==='core') {
     m.bevel(0,0,0,.255,.2,.15,metal,5);
     for (const k of [-1,0,1]) m.box(.075*k,0,0,.04,.17,.16,c,3);
@@ -32,6 +42,7 @@ function capsule(m,id) {
   m.box(.045,.098,0,.091,.023,.07,white);
 }
 const viewMesh=new Mesh(),actors=new Mesh();
+export const PREVIEW_LOOP=INSPECT_TICKS/HZ+.6;
 // Work in camera space. Grips use the animated object's coordinate frame,
 // then the sleeve endpoints are solved from those two world positions.
 export function hand(p,t,kick,settings={},subtick=0) {
@@ -41,17 +52,14 @@ export function hand(p,t,kick,settings={},subtick=0) {
   const c=blade?(bladeTints[p.blade]||bladeTints[0]):accent[p.skin]||accent[0];
   const trim=({ash:'#67758b',arctic:'#e0fbff',pulse:'#ff4db2'})[settings.gloves]||c;
   const motion=(settings.motion??100)/100,energy=(settings.intensity??85)/100;
-  const style=settings.inspection||'cinematic',calm=style==='calm';
+  const style=settings.inspection||'cinematic';
   const swing=p.grounded?Math.min(speed(p)*.0017,.009)*motion:0;
   const ticks=Math.max(0,p.ticks-subtick);
   const draw=p.state==='draw'?Math.min(1,ticks/(blade?21:17)):0;
   const u=p.state==='inspect'?Math.min(1,1-ticks/INSPECT_TICKS):0;
   m.left=settings.hand==='left';m.progress=u;m.studio=false;
-  // Raise, present the first face, rotate the wrist, then return to neutral.
-  const lift=ease(u,0,spec.zoom?.29:.21)-ease(u,.79,1);
-  const tilt=ease(u,.30,.54)-ease(u,.69,.9);
-  const turn=(calm?0:1)*(ease(u,.06,.28)-ease(u,.56,.81));
-  const rollOver=style==='spin'?2*Math.PI*ease(u,.28,.67):0;
+  const pose=blade?bladeGesture(bladeModel(p.blade),u,style,draw):gesture(id,u,style);
+  const {lift}=pose;
   const reload=p.state==='reload'?Math.sin(Math.PI*ticks/(spec.reload||100)):0;
   const swipe=blade&&p.state==='fire'?Math.sin(ticks*Math.PI/7):0;
   const x=(primary?.235:.194)+Math.sin(p.travel*2.56)*swing-.3*swipe;
@@ -59,31 +67,38 @@ export function hand(p,t,kick,settings={},subtick=0) {
   const z=(primary?-.622:-.48)+.05*kick*motion;
   const pitch=.045+kick*.145*motion-.48*draw+reload*.81;
   if (blade) {
-    m.pose(x+.034-.244*lift+.075*turn,y-.005+.12*lift+.063*tilt,z-.14-.25*lift,
-      -.34+lift*.04+turn*.69,pitch+.24*turn,-.58+lift*.73-tilt*1.12-swipe*1.1);
+    m.pose(x+.034-.196*lift+pose.x,y-.005+.108*lift+pose.y,z-.14-.285*lift+pose.z,
+      -.34+.27*lift+pose.tilt,pitch+.17*pose.display+pose.bank*.33,
+      -.58+lift*.72-pose.tilt*.86+pose.bank*.67-(pose.ring?.94:.64)*pose.flourish-swipe*1.1);
     knifeArt(m,p.blade,c,u,draw,style,energy);
   } else {
-    const yaw=-.24-lift*1.02-.38*turn+.07*tilt;
-    const roll=-.04-reload*.49+(calm?.12:.39)*lift-(calm?.25:.95)*tilt+rollOver;
-    // Animate around the palm instead of spinning the hand around a distant center.
+    // Correct translation after rotation so the main hand stays on the grip.
     const pivot=[.018,-.108,.032];
-    m.pose(x-lift*(sidearm?.11:.065),y+lift*(spec.zoom?.287:primary?.235:.178),
-      z-lift*(spec.zoom?.38:primary?.29:.18),yaw,pitch+.19*turn-.125*tilt,roll);
+    m.pose(x-lift*(sidearm?.11:.065)+pose.x,y+lift*(spec.zoom?.287:primary?.235:.178)+pose.y,
+      z-lift*(spec.zoom?.38:primary?.29:.18)+pose.z,-.24+pose.yaw,pitch+pose.pitch,
+      -.04-reload*.49+pose.roll);
     const drift=m.transform(...pivot,true);
     const wrist=m.base.map((v,i)=>v+((i===1?-.11:0)-drift[i])*lift);
     m.base=wrist;
-    if (p.slot>=4) capsule(m,id);
-    else emitter(m,id,c,reload,kick>.65);
+    if (p.slot>=4) capsule(m,id,u,energy*(style==='calm'?.34:1));
+    else emitter(m,id,c,reload,kick>.65,true,1,u,style,energy);
   }
   const palm=blade?[.012,-.038,.009]:[.018,-.108,.032];
   const grip=m.transform(...palm);
-  const finger=calm?0:Math.abs(Math.sin(2*Math.PI*u))*lift;
-  m.local(...palm,0,.15,-.15,()=>glove(m,1,trim,blade?finger:tilt*.4));
+  const finger=pose.flex;
+  m.local(...palm,0,.15,-.15,()=>glove(m,1,trim,finger));
   const support=primary?[.008-reload*.056,-.097-reload*.242,-sizeOf(id)*.57+reload*.198]:[-.054,-.112,-.014];
   const off=m.transform(...support);
-  if(p.slot<3) m.local(...support,0,-.18,-.28,()=>glove(m,-1,trim,finger*.55));
+  // Release the foregrip during a freestyle roll and meet it again on the catch.
+  const release=pose.release||0;
+  if(release>0){
+    const parked=[grip[0]-.24,grip[1]-.12,grip[2]+.035];
+    for(let i=0;i<3;i++)off[i]+=(parked[i]-off[i])*release;
+  }
+  if(p.slot<3&&release===0)m.local(...support,0,-.18,-.28,()=>glove(m,-1,trim,finger*.55));
   m.reset();
-  sleeve(m,grip,[.437-.123*lift,-.521,-.097],trim);
+  if(p.slot<3&&release>0)m.local(...off,-1.43,-.18,.46*release-.28,()=>glove(m,-1,trim,release));
+  sleeve(m,grip,[.437-.123*lift+(blade?.181*pose.flourish:0),-.521,-.097],trim);
   if(p.slot<3) sleeve(m,off,[-.285-.12*lift,-.48,-.298],trim);
   return m;
 }
@@ -91,7 +106,7 @@ export function hand(p,t,kick,settings={},subtick=0) {
 // shop's free space without changing the weapon or inventory in the match.
 export function tryOn(t,aspect,kind,i,weapon,compact,settings) {
   const id=kind==='blade'?'knife':weapon,slot=catalog[id].slot;
-  const u=Math.min(1,(t%3.2)*60/INSPECT_TICKS);
+  const u=Math.min(1,(t%PREVIEW_LOOP)*HZ/INSPECT_TICKS);
   const m=hand({slot,inv:{[slot]:{id}},state:'inspect',ticks:INSPECT_TICKS*(1-u),
     skin:i,blade:i,grounded:true,vx:0,vz:0,travel:0},t,0,settings);
   const scale=compact?.54:Math.min(.8,aspect*.48);
@@ -171,9 +186,9 @@ export function displayItem(t,aspect,kind,i,weapon='arc',compact=false,settings=
   // Recenter on the model's mass so rotating the preview never orbits the grip.
   const center=m.transform(0,blade?.074:-.035,blade?0:catalog[weapon].slot===2?-.067:-.148,true);
   m.base=m.base.map((v,i)=>v-center[i]);
-  m.progress=Math.min(1,t%3.2*60/INSPECT_TICKS);
+  m.progress=Math.min(1,t%PREVIEW_LOOP*HZ/INSPECT_TICKS);
   if(blade) knifeArt(m,i,skins[0],m.progress,0,settings.inspection,(settings.intensity??85)/100);
-  else emitter(m,weapon,skins[i],0,false,true,catalog[weapon].slot===2?1.48:1.02);
+  else emitter(m,weapon,skins[i],0,false,true,catalog[weapon].slot===2?1.48:1.02,m.progress,settings.inspection,(settings.intensity??85)/100);
   // Project into the free region of the shop, with margin for the top and
   // bottom controls. Apply manual zoom after fitting the default framing.
   const tan=Math.max(Math.tan(.59),.61/aspect);

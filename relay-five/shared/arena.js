@@ -1,3 +1,4 @@
+import {districts,buildDistrict} from './districts.js?v=6d35b87a03ed';
 // Metres, +Y up. At zero yaw the camera faces north (-Z).
 export const HZ = 60, DT = 1 / HZ;
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -18,7 +19,8 @@ export const maps = {
   solstice:{name:'Solstice',route:'Old city courtyards',sites:[[-15,-12],[14,-5]],sky:1,
     view:[-8.5,4,1,-.83,.045]},
   frostline:{name:'Frostline',route:'Polar research station',sites:[[-17,-5],[13,-13]],sky:2,
-    view:[-10,4.1,5.3,-.85,-.04]}
+    view:[-10,4.1,5.3,-.85,-.04]},
+  ...districts
 };
 export let mapId,sites,walls,duelMap;
 export function useMap(id='switchyard',duel=false) {
@@ -26,6 +28,7 @@ export function useMap(id='switchyard',duel=false) {
   if (id===mapId&&duel===duelMap) return;
   duelMap=duel;
   mapId=id;
+  if(duel&&districts[id]) { sites=[];walls=[];return buildDistrict(id,true,block); }
   if(duel) return duelCourt(id);
   sites=maps[id].sites.map(([x,z],i)=>({x,z,y:0,name:i?'B':'A'}));
   walls=[];
@@ -33,6 +36,7 @@ export function useMap(id='switchyard',duel=false) {
     block(24.5*s,0,1,54,4.2,'boundary');
     block(0,26.5*s,48,1,5,'boundary');
   }
+  if(districts[id]) return buildDistrict(id,false,block);
   ({switchyard,solstice,frostline})[id]();
 }
 

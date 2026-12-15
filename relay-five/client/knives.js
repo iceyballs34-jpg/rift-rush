@@ -1,10 +1,9 @@
+import {bladeGesture,ramp} from './inspect.js?v=6d35b87a03ed';
+import {constellation} from './frames.js?v=6d35b87a03ed';
 // Decorative energy blades. All positions here are local to a moving palm.
-import {knives,bladeModel} from '../shared/finishes.js?v=0e7a5606546f';
+import {knives,bladeModel} from '../shared/finishes.js?v=6d35b87a03ed';
 const dark='#1a2035',ice='#f1faff',steel='#48587b',tau=2*Math.PI;
-export function ease(t,a,b){
-  const x=Math.min(1,Math.max(0,(t-a)/(b-a)));
-  return x*x*(3-2*x);
-}
+export const ease=ramp;
 function line(m,a,b,r,c,kind=3){
   m.line(m.transform(...a),m.transform(...b),r,c,kind);
 }
@@ -19,6 +18,8 @@ function arc(m,x,y,r,c,from=0,to=tau,width=.013,z=0){
 function talon(m,c,base,nova){
   m.loft(0,0,0,[[-.14,.049,.046,0,-.01],[-.075,.072,.063,0,.009],[.065,.069,.065,0,-.01],[.113,.097,.055]],dark,6);
   arc(m,-.015,-.166,.039,c);
+  arc(m,-.015,-.166,.052,steel,0,tau,.009);
+  for(let i=0;i<8;i++)m.local(-.015,-.166,0,0,0,i*tau/8,()=>m.box(0,.05,0,.009,.013,.021,ice,3));
   for(const s of [-1,1])for(let j=0;j<4;j++)
     m.local(.002,-.086+j*.036,s*.032,0,0,-.27,()=>m.box(0,0,0,.048,.014,.006,j%2?c:base,4));
   m.bevel(0,.104,0,.128,.036,.068,base,5);
@@ -32,6 +33,14 @@ function talon(m,c,base,nova){
       if(last)line(m,last,pt,.007,c);
       last=pt;
     }
+    // Iridescent scale inlays follow the silhouette on both faces.
+    for(let j=1;j<5;j++){
+      const [y,w,d,,x]=rows[j];
+      m.local(x,y,s*d*.5,0,0,-.13-j*.25,()=>{
+        m.box(0,0,0,w*.26,.029,.004,dark,6);
+        m.box(0,0,s*.003,w*.12,.022,.005,j%2?ice:c,3);
+      });
+    }
     if(nova)for(let i=0;i<3;i++)m.local(-.02+i*.042,.176+i*.035,s*.013,0,0,.65-i*.24,()=>{
       m.loft(0,0,0,[[0,.054,.013],[.086-i*.011,.001,.001]],i===1?ice:c,4);
     });
@@ -43,7 +52,12 @@ function wings(m,flap,c,over){
     m.bevel(0,-.118,0,.042,.253,.05,steel,5);
     m.bevel(0,-.114,0,.026,.203,.054,s===1?c:dark,4);
     for(let i=0;i<5;i++)m.box(0,-.047-i*.035,0,.019,.019,.059,s===1?dark:c,4);
-    m.tube(0,0,0,.019,.062,c,'z',12,3);
+    m.tube(0,0,0,.022,.067,c,'z',12,3);
+    m.tube(0,0,0,.016,.072,dark,'z',8,6);
+    for(let j=0;j<4;j++)m.local(0,-.062-j*.036,0,0,0,-.43*s,()=>{
+      m.box(0,0,0,.034,.009,.064,over?ice:c,3);
+    });
+    m.bevel(0,-.232,0,.045,.021,.061,ice,7);
   });
   m.local(0,.093,0,0,0,-flap*.29,()=>{
     if(over) for(const s of [-1,1]){
@@ -109,7 +123,7 @@ function artifact(m,id,c,base,phase){
   }else if(id===9){
     // A folding fan opens one plate at a time during a flourish.
     for(let i=-3;i<=3;i++){
-      const spread=.107+.152*Math.pow(Math.sin(phase*.5),2);
+      const spread=.092+.205*Math.pow(Math.sin(phase*.5-.17*Math.abs(i)),2);
       m.local(0,.092,.006*i,0,0,i*spread,()=>{
         const length=.335-.026*Math.abs(i);
         m.loft(0,0,0,[[0,.025,.01],[length*.71,.074,.019],[length,.002,.005,0,.019]],i%2?base:c,4);
@@ -158,33 +172,79 @@ function glaze(m,first,coat){
     v[j+6]=w*1.45+u*.21;v[j+7]=u*1.5+h*.84;v[j+8]=h;v[j+9]=8+coat;
   }
 }
+// A small cut jewel sits over each pivot. Wings keep their moving hinges
+// visible. The other families get a layered collar and asymmetric guards.
+function jewelry(m,id,c,base,phase,display){
+  const wing=id===2||id===5;
+  if(!wing){
+    const y=id>=8?.093:.108;
+    for(const k of [-1,1]){
+      m.local(k*.043,y,0,0,0,k*(.64+display*.29),()=>{
+        const h=.027+.008*(id%5);
+        m.loft(0,0,0,[[-h,.002,.004,0,k*.013],[0,.033,.063],[h*.52,.016,.041]],base,5);
+        m.box(0,0,0,.039,.008,.066,c,3);
+      });
+    }
+    m.tube(0,y,0,.038,.084,dark,'z',10,6);
+    m.tube(0,y,0,.031,.087,ice,'z',10,7);
+    m.tube(0,y,0,.026,.092,steel,'z',10,6);
+    m.local(0,y,0,0,0,phase,()=>{
+      for(let n=0;n<3+id%4;n++)m.local(0,0,0,0,0,tau*n/(3+id%4),()=>{
+        m.box(0,.017,0,.005,.013,.095,n%2?c:ice,3);
+      });
+      m.box(0,0,0,.015,.015,.098,c,3);
+    });
+  }else{
+    for(const k of [-1,1])m.local(k*.023,.093,0,0,0,phase*k,()=>{
+      m.box(0,0,0,.018,.018,.076,c,7);
+      m.box(0,0,0,.012,.005,.077,ice,3);
+    });
+  }
+}
+// A tapered fan of triangles follows the outermost tip around its actual
+// pivot, with a second, finer streak and a fading row of satellite sparks.
+function ribbon(m,id,g,c,energy){
+  const power=Math.min(g.flourish,1)*energy;
+  if(power<.025)return;
+  const a=g.ring?1.136:1.555,r=g.ring?.484:id===9?.432:.408;
+  for(let row=0;row<3;row++){
+    const point=(t,w)=>{
+      const angle=a-g.tail*t*power*(2.33-row*.33);
+      const radius=r+row*.021-.048*t*t+w*(1-t)*power;
+      return m.transform(Math.cos(angle)*radius,Math.sin(angle)*radius,.013*Math.sin(t*3.1));
+    };
+    for(let i=0;i<22;i++){
+      const t=i/22,v=(i+1)/22,w=row===0?.018:.0076;
+      m.poly([point(t,0),point(v,0),point(v,w),point(t,w)],row===1?ice:c,3);
+      if(row===2&&i%4===0){
+        const p=point(t,.024);
+        m.line(p,point(t+.034,.027),.006*power,i%8?c:ice,3);
+      }
+    }
+  }
+}
 export function knifeArt(m,id,_color,progress=0,draw=0,style='cinematic',energy=.85){
   const entry=knives[id]||knives[0],[,c,base]=entry;
   id=bladeModel(id);
-  const ring=id===1||id===6;
-  const wing=id===2||id===5,calm=style==='calm',wild=style==='spin';
-  const wave=Math.sin(Math.PI*progress),open=Math.sin(Math.PI*draw);
-  const turn=ease(progress,.04,.32),returnTurn=ease(progress,.61,.94);
-  const spin=calm?0:tau*(ease(draw,0,1)+turn+(ring||wild?-1:1)*returnTurn+(wild?ease(progress,.29,.64):0));
-  const fan=calm?0:2.67*(Math.sin(Math.PI*(turn+returnTurn))**2+open**2);
-  // Move the ring onto the index knuckle before the first turn. Both
-  // rotations share this anchor, including when the animation reverses.
-  const slide=ring&&!calm?.114*(ease(progress,0,.1)-ease(progress,.9,1)+open):0;
-  const px=ring?-.015:wing?-.021:0,py=ring?-.166:0;
-  const phase=tau*(progress+draw);
-  m.local(px,py+slide,0,-.22*wave,wave*.28,wing?-spin:spin,()=>{
+  const g=bladeGesture(id,progress,style,draw);
+  const {ring,wing,slide,phase,fan,display,spin}=g;
+  const px=ring?-.015:wing?-.021:0,py=ring?-.166:wing?-.046:-.033;
+  m.local(px,py+slide,0,-g.tilt,g.bank,spin,()=>{
     m.local(-px,-py,0,0,0,0,()=>{
       const first=m.count;
       if(id>=8)artifact(m,id,c,base,phase);
       else if(ring)talon(m,c,base,id===6);
       else if(wing)wings(m,fan,c,id===5);
       else prism(m,id,c,base,phase);
+      jewelry(m,id,c,base,phase,display);
       glaze(m,first,entry[6]);
+      if(display>.01&&energy>.01&&style!=='calm'){
+        // The orbit is intentionally behind the blade so the finish remains visible.
+        m.local(ring?.081:0,ring?.216:.243,-.053,0,-.13,0,()=>{
+          constellation(m,3+id%5,(id===9?.175:.133)*display*energy,phase,c,energy);
+        });
+      }
     });
-    const flare=Math.abs(Math.sin(Math.PI*(turn+returnTurn)))*energy;
-    if(!calm&&flare>.03){
-      const a=ring?1.11:1.54,r=ring?.48:.417;
-      for(let i=0;i<2;i++) arc(m,0,0,r+.017*i,i?ice:c,a,a+flare*(wing?1:-1)*(1.67-.73*i),(.006-i*.003)*flare,.009);
-    }
+    ribbon(m,id,g,c,energy);
   });
 }

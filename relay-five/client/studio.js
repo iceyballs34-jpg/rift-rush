@@ -1,6 +1,7 @@
-import {knives,wraps,price,agents,baseKnives,baseWraps,palettes,families} from '../shared/finishes.js?v=0e7a5606546f';
-import {catalog} from '../shared/equipment.js?v=0e7a5606546f';
-import {displayItem,tryOn} from './models.js?v=0e7a5606546f';
+import {knives,wraps,price,agents,baseKnives,baseWraps,palettes,families} from '../shared/finishes.js?v=6d35b87a03ed';
+import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=6d35b87a03ed';
+import {HZ} from '../shared/arena.js?v=6d35b87a03ed';
+import {displayItem,tryOn,PREVIEW_LOOP} from './models.js?v=6d35b87a03ed';
 
 const lists={skin:wraps,blade:knives};
 const el=id=>document.getElementById(id);
@@ -39,7 +40,30 @@ export function studio(bag,update){
   let matches=[],page=0,drag=null,angle=0,pitch=0,zoom=1;
   const compact=()=>innerWidth<=730&&innerHeight>=innerWidth;
   const pageSize=()=>compact()?4:innerHeight<560?4:innerHeight<740?6:8;
-  const restart=()=>previewStart=performance.now()/1000;
+  // Only the preview clock is adjustable. Scrubbing never sends an input or
+  // modifies the clock used in a live match.
+  const timeline=el('motionTime'),toggle=el('motionToggle'),rate=el('motionRate');
+  let paused=false,speed=1,position=0;
+  timeline.max=String(INSPECT_TICKS);
+  function pause(value){
+    paused=value;
+    toggle.textContent=value?'▶':'Ⅱ';
+    toggle.setAttribute('aria-label',value?'Play inspection':'Pause inspection');
+    previewStart=performance.now()/1000;
+  }
+  function restart(){
+    position=0;timeline.value='0';pause(false);
+  }
+  toggle.onclick=()=>pause(!paused);
+  rate.onclick=()=>{
+    speed=speed===1?.5:speed===.5?.25:1;
+    rate.textContent=speed+'×';
+  };
+  timeline.oninput=()=>{
+    position=timeline.valueAsNumber/HZ;
+    pause(true);
+  };
+  el('motionStyle').onchange=restart;
   for(const [i,name] of agents.entries()) el('agent').add(new Option(name,String(i)));
   el('agent').onchange=e=>bag.operator(Number(e.target.value));
   for(const [id,item] of Object.entries(catalog))if(item.mag)picker.add(new Option(item.name,id));
@@ -51,11 +75,13 @@ export function studio(bag,update){
     el('tryOn').textContent=inHand?'Turntable · F':'Inspect · F';
     el('lensControl').hidden=el('rotateReset').hidden=inHand;
     zone.hidden=inHand;
+    el('playback').hidden=!inHand;
     el('studioText').textContent=(inHand?'In-hand preview':'Drag to rotate')+' · 20 PT per kill · 200 PT per unlock';
   }
   el('tryOn').onclick=toggleView;
   panel.onkeydown=e=>{
-    if(e.repeat||['INPUT','SELECT'].includes(e.target.tagName))return;
+    if(e.repeat||e.target.type==='search'||e.target.type==='text')return;
+    if(e.code!=='KeyF'&&['INPUT','SELECT'].includes(e.target.tagName))return;
     if(e.code==='KeyF'){e.preventDefault();toggleView();}
     if(e.code==='ArrowRight')move(1);
     if(e.code==='ArrowLeft')move(-1);
@@ -177,7 +203,15 @@ export function studio(bag,update){
   function preview(t,prefs){
     if(!panel.open||index===undefined)return null;
     const build=inHand?tryOn:displayItem;
-    const model=build(Math.max(0,t-previewStart),innerWidth/innerHeight,kind,index,weapon,compact(),prefs,{angle,pitch,zoom});
+    const dt=Math.max(0,t-previewStart);
+    if(inHand){
+      if(!paused)position=(position+dt*speed)%PREVIEW_LOOP;
+      previewStart=t;
+      timeline.value=String(Math.min(INSPECT_TICKS,Math.round(position*HZ)));
+      const style=el('motionStyle').value;
+      if(style)prefs={...prefs,inspection:style};
+    }
+    const model=build(inHand?position:dt,innerWidth/innerHeight,kind,index,weapon,compact(),prefs,{angle,pitch,zoom});
     model.studio=true;return model;
   }
   return {open,preview};

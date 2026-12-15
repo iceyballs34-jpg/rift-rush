@@ -214,8 +214,8 @@ legend,.options label,footer{font-size:12px}
 #plan{width:100px;height:100px}
 #arenaName{display:block;text-transform:uppercase;font:900 26px Arial;letter-spacing:-.6px}
 #mapInfo small{display:block;color:#cbdae4;font:13px var(--mono);margin-top:3px}
-#choices{margin-top:15px;gap:5px}
-#choices button{font-size:12px;min-height:36px;letter-spacing:0;padding:0 9px}
+#choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px;gap:5px}
+#choices button{font-size:12px;min-height:32px;letter-spacing:0;padding:0 9px}
 #choices button[aria-pressed=true],#room #guestSide [aria-pressed=true]{background:#5d3024cc;border-color:var(--hot);color:#ffb499}
 #room{width:min(480px,94vw);max-height:92dvh}
 #room .heading{margin-bottom:20px}
@@ -457,7 +457,7 @@ header nav button:hover,#help:hover,.drawer .exit:hover,.tabs button:hover{borde
   #closet .confirm{margin-top:6px}
 }
 
-/* Supernova operator selector and full-screen collection */
+/* Afterglow operator selector and full-screen collection */
 .pilotLabel{min-width:116px;flex:0 0 39%!important}
 #agent{display:block;width:100%;margin-top:9px;background:#192833de;border:1px solid #b9d3e348;color:#ecf6ff;height:46px;padding:0 9px;cursor:pointer;font:700 15px Arial;letter-spacing:.25px}
 #agent option{background:#101c2e}
@@ -552,3 +552,23 @@ header nav button:hover,#help:hover,.drawer .exit:hover,.tabs button:hover{borde
 .touch #medal{bottom:25%;scale:.8;transform-origin:0 50%}
 #vault #swatches button i{height:clamp(37px,7vh,78px)}
 @media(max-height:670px){#vault #swatches button i{height:35px}}
+/* Inspection playback is deliberately separate from match controls. */
+#playback{display:flex;align-items:center;flex:1;max-width:480px;min-width:0;gap:6px}
+#motionTime{min-width:30px;width:0;flex:1;accent-color:var(--hot);cursor:ew-resize}
+#studio #motionToggle{width:36px;padding:3px}
+#studio #motionRate{width:55px;padding:3px}
+#studio #motionStyle{width:100px}
+@media(max-width:820px){
+  #studioBar,#playback{gap:4px}
+  #studio #motionStyle{width:78px}
+  #studio #motionRate{width:42px}
+  #studio #motionToggle{width:30px}
+  #studio #tryOn{white-space:nowrap;font-size:10px;padding:5px}
+}
+@media(max-height:490px) and (orientation:landscape){
+  #mapPicker{bottom:3.6vh}
+  #mapInfo small{display:none}
+  #arenaName{font-size:20px}
+  #choices{margin-top:6px}
+  #choices button{min-height:29px}
+}

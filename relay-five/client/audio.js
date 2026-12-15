@@ -1,4 +1,4 @@
-import {distance,clamp} from '../shared/arena.js?v=0e7a5606546f';
+import {distance,clamp} from '../shared/arena.js?v=6d35b87a03ed';
 let context,bus,level=.38;
 export function enableAudio() {
   if (!window.AudioContext) return;
@@ -32,6 +32,13 @@ export function play(e,p) {
     const d=distance(e.at,p);
     gain/=1+.16*d;
     pan=clamp(((e.at.x-p.x)*Math.cos(p.yaw)+(e.at.z-p.z)*Math.sin(p.yaw))/(d||1),-1,1);
+  }
+  if(e.type==='inspect'){
+    const f=e.slot===3?587:e.slot===1?330:440;
+    if(e.stage===0)tone(f*.28,f,.19,.061,-.15,'triangle');
+    else if(e.stage===1){
+      tone(f,f,.25,.062,.06);tone(f*1.5,f*1.5,.38,.024,-.09);
+    }else tone(f*.82,f*.21,.14,.054,.14,'triangle');
   }
   if (e.type==='shot') {
     const f=({arc:215,ion:310,lens:125,pip:385,nova:240,zip:412,knife:685,dash:530,pulse:620,wisp:455,surge:165,comet:358,forge:172,glint:291,orbit:255})[e.id]||240;

@@ -1,7 +1,7 @@
-import {knives} from '../shared/finishes.js?v=0e7a5606546f';
-import {maps,sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js?v=0e7a5606546f';
-import {eye} from '../shared/movement.js?v=0e7a5606546f';
-import {catalog,equipped,scatter} from '../shared/equipment.js?v=0e7a5606546f';
+import {knives} from '../shared/finishes.js?v=6d35b87a03ed';
+import {maps,sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js?v=6d35b87a03ed';
+import {eye} from '../shared/movement.js?v=6d35b87a03ed';
+import {catalog,equipped,scatter} from '../shared/equipment.js?v=6d35b87a03ed';
 
 export const el=id=>document.getElementById(id);
 const html=(id,v)=>{if (el(id).innerHTML!==v) el(id).innerHTML=v;};

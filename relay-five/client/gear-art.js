@@ -1,6 +1,7 @@
-import {wraps,knives} from '../shared/finishes.js?v=0e7a5606546f';
-import {Mesh} from './mesh.js?v=0e7a5606546f';
-import {catalog} from '../shared/equipment.js?v=0e7a5606546f';
+import {dressFrame,revealFrame} from './frames.js?v=6d35b87a03ed';
+import {wraps,knives} from '../shared/finishes.js?v=6d35b87a03ed';
+import {Mesh} from './mesh.js?v=6d35b87a03ed';
+import {catalog} from '../shared/equipment.js?v=6d35b87a03ed';
 
 // Art dimensions for the fictional equipment. The same mesh is used for the
 // first person view, the opponent's hands, the lobby and dropped pickups.
@@ -157,6 +158,7 @@ function build(id,c,detail) {
       });
     }
   }
+  if(detail)dressFrame(m,id,c,length,w);
   // Retain object-space coordinates on coated panels so patterns move with
   // the model, even when it is inspected or carried by a remote player.
   const wrap=c.coat??0;
@@ -172,7 +174,7 @@ function build(id,c,detail) {
   }
   return m;
 }
-export function emitter(m,id,c,reload=0,flash=false,detail=true,scale=1) {
+export function emitter(m,id,c,reload=0,flash=false,detail=true,scale=1,u=0,style='cinematic',energy=.85) {
   if(!Object.hasOwn(designs,id)) return;
   const key=id+':'+(c.coat??c)+':'+detail;
   // A bounded LRU prevents scrolling through the catalog from retaining
@@ -183,6 +185,7 @@ export function emitter(m,id,c,reload=0,flash=false,detail=true,scale=1) {
   if(cache.size>=24)cache.delete(cache.keys().next().value);
   cache.set(key,mesh);
   m.stamp(mesh,scale);
+  if(detail&&u>0)revealFrame(m,id,sizeOf(id),scale,u,style,energy);
   if(catalog[id].slot===1&&id!=='surge') {
     m.local(0,(-.142-reload*.245)*scale,-.088*scale,0,-.16,0,()=>{
       m.bevel(0,0,0,.079*scale,.193*scale,.103*scale,graphite,5);

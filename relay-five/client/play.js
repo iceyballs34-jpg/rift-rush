@@ -1,26 +1,26 @@
-import {reward} from '../shared/finishes.js?v=0e7a5606546f';
-import {preferences} from './preferences.js?v=0e7a5606546f';
-import {describe} from '../shared/party.js?v=0e7a5606546f';
-import {collection} from './collection.js?v=0e7a5606546f';
-import {showcase} from './operator.js?v=0e7a5606546f';
-import {mapId,angle,clamp,DT} from '../shared/arena.js?v=0e7a5606546f';
-import {eye} from '../shared/movement.js?v=0e7a5606546f';
-import {neutral} from '../shared/input.js?v=0e7a5606546f';
-import {graphics} from './gl.js?v=0e7a5606546f';
-import {yard} from './yard.js?v=0e7a5606546f';
-import {menuCam,scene,hand} from './models.js?v=0e7a5606546f';
-import {Prediction} from './prediction.js?v=0e7a5606546f';
-import {el,shop,board,update} from './hud.js?v=0e7a5606546f';
-import {enableAudio,play,volume} from './audio.js?v=0e7a5606546f';
+import {reward} from '../shared/finishes.js?v=6d35b87a03ed';
+import {preferences} from './preferences.js?v=6d35b87a03ed';
+import {describe} from '../shared/party.js?v=6d35b87a03ed';
+import {collection} from './collection.js?v=6d35b87a03ed';
+import {showcase} from './operator.js?v=6d35b87a03ed';
+import {mapId,angle,clamp,DT} from '../shared/arena.js?v=6d35b87a03ed';
+import {eye} from '../shared/movement.js?v=6d35b87a03ed';
+import {neutral} from '../shared/input.js?v=6d35b87a03ed';
+import {graphics} from './gl.js?v=6d35b87a03ed';
+import {yard} from './yard.js?v=6d35b87a03ed';
+import {menuCam,scene,hand} from './models.js?v=6d35b87a03ed';
+import {Prediction} from './prediction.js?v=6d35b87a03ed';
+import {el,shop,board,update} from './hud.js?v=6d35b87a03ed';
+import {enableAudio,play,volume} from './audio.js?v=6d35b87a03ed';
 
-import {roomMenu,mapSelect} from './lobby.js?v=0e7a5606546f';
-import {bindTouch} from './touch.js?v=0e7a5606546f';
+import {roomMenu,mapSelect} from './lobby.js?v=6d35b87a03ed';
+import {bindTouch} from './touch.js?v=6d35b87a03ed';
 
 const browserMode=document.documentElement.dataset.local==='true';
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1025;
 document.documentElement.classList.toggle('touch',touch);
 el('pad').hidden=!touch;
-const practiceModule=browserMode?import('./local.js?v=0e7a5606546f'):null;
+const practiceModule=browserMode?import('./local.js?v=6d35b87a03ed'):null;
 let selectMap,closeRoom,online=false;
 let localSend=null,team=0,paused=false,dragLook=false;
 document.querySelectorAll('[data-team]').forEach(button=>button.onclick=()=>{
@@ -274,7 +274,14 @@ function input() {
     jump:!!key('Space'),fire:shot||fireTap,use:!!key('KeyE'),slot,action
   });
   slot=0;action='';fireTap=false;
+  const before=net.local.ticks;
   const event=net.push(c);
+  // Fire once from real input, never on replay of unacknowledged commands.
+  if(net.local.state==='inspect'&&net.local.alive&&!paused){
+    const tick=net.local.ticks;
+    if(c.action==='inspect'||(before>115&&tick===115)||(before>43&&tick===43))
+      play({type:'inspect',stage:c.action==='inspect'?0:tick===115?1:2,slot:net.local.slot},net.local);
+  }
   send({type:'input',cmd:c});
   if (event?.type==='shot') {fx.kick=1;play(event,net.local);}
   if (c.slot||c.action==='swap'||c.action==='reload') play({type:'switch'},net.local);

@@ -1,5 +1,5 @@
-import {coating} from './patterns.js?v=0e7a5606546f';
-import {walls} from '../shared/arena.js?v=0e7a5606546f';
+import {coating} from './patterns.js?v=6d35b87a03ed';
+import {walls} from '../shared/arena.js?v=6d35b87a03ed';
 // One directional depth map, simple procedural materials, atmospheric sky and fog.
 const textureNoise=`
 float hash(vec2 p){
@@ -142,7 +142,7 @@ void main(){
   float occlusion=1.;
   if(material==1.||material==2.){
     bool floorFace=material==1.;
-    bool bazaar=theme==1.;
+    bool bazaar=theme==1.||theme==3.;
     vec2 cell=bazaar?(floorFace?vec2(1.25,.86):vec2(1.6,.65)):vec2(3.,2.4);
     vec2 t=tile/cell;
     if(bazaar) t.x+=.5*mod(floor(t.y),2.);
@@ -208,7 +208,22 @@ void main(){
     float fog=1.-exp(-.000195*dot(eye-p,eye-p));
     if(theme==1.) lit*=vec3(1.07,.98,.88);
     if(theme==2.) lit*=vec3(.84,.92,1.08);
-    if(daylight<.5){
+    if(theme==3.){
+      lit*=vec3(1.13,.92,.87);
+      if(material==1.)lit+=vec3(.28,.09,.032)*pow(rim,2.)*noise2(p.xz*vec2(2.,.29));
+    }
+    if(theme==5.){
+      if(material==9.) lit+=vec3(.28,.058,.45)*(.6+.4*cos(p.y*40.+clock*4.));
+      if(material==1.)lit+=mix(vec3(.48,.025,.37),vec3(.01,.42,.54),smoothstep(-2.,2.,p.x+p.z))*
+        (.15+pow(rim,2.5))*(.5+noise2(p.xz*vec2(2.1,.28)));
+    }
+    if(theme==4.){
+      vec2 q=p.xz+p.y*.35;
+      float ripple=sin(q.x*1.27+clock)+cos(q.y*1.23-clock*.63)+sin(q.y*2.2+q.x+clock*.39);
+      if(material==9.)lit=tint*(.97+.34*sin(p.y*4.+clock))+vec3(.015,.34,.44)*pow(rim,2.);
+      else if(material==1.||material==2.)lit+=vec3(.08,.34,.43)*exp(-5.*abs(ripple))*(.59+.41*n.y);
+      lit=mix(lit*vec3(.77,1.,1.09),vec3(.034,.39,.54),min(1.,fog*1.52));
+    }else if(daylight<.5){
       if(material!=3.) lit*=mix(vec3(.74,.76,.97),vec3(.86,.78,1.08),key);
       lit=mix(lit,vec3(.23,.20,.42),fog);
     } else lit=mix(lit,theme==1.?vec3(1.,.72,.46):theme==2.?vec3(.5,.72,.91):vec3(.77,.851,.86),fog);
@@ -307,7 +322,20 @@ void main(){
     field+=vec3(.062,.078,.12)*exp(-220.*line);
     col=vec4(field,1.);return;
   }
-  if(daylight<.5){col=vec4(galaxy(d),1.);return;}
+  if(theme==4.){
+    vec2 q=d.xz/(.31+max(.03,d.y));
+    float beam=noise2(q*vec2(4.,.81)+clock*.13);
+    vec3 water=mix(vec3(.012,.106,.26),vec3(.046,.72,.86),smoothstep(-.11,.89,d.y));
+    water+=vec3(.34,.74,.84)*(.31+.49*d.y)*pow(beam,3.);
+    water+=vec3(.27,.62,.61)*pow(max(d.y,0.),4.)*noise2(q*22.+clock*.46);
+    col=vec4(water*(.84+daylight*.19),1.);return;
+  }
+  if(daylight<.5){
+    vec3 night=galaxy(d);
+    if(theme==3.)night+=vec3(.48,.105,.086)*exp(-2.9*abs(d.y));
+    if(theme==5.)night+=vec3(.48,.018,.37)*exp(-2.3*abs(d.y));
+    col=vec4(night,1.);return;
+  }
   vec3 c=mix(vec3(.91,.89,.79),vec3(.22,.59,.82),smoothstep(-.06,.68,d.y));
   if(theme==1.) c=mix(vec3(1.,.8,.51),vec3(.64,.24,.35),smoothstep(-.1,.62,d.y));
   if(theme==2.) {

@@ -1,6 +1,8 @@
+import {ambience} from './districts.js?v=6d35b87a03ed';
+import {districts} from '../shared/districts.js?v=6d35b87a03ed';
 // Decorative geometry above the play space or flush with the floor. These
 // meshes have no collision, hitboxes, audio or radar presence.
-import {sites,duelMap,mapId} from '../shared/arena.js?v=0e7a5606546f';
+import {sites,duelMap,mapId} from '../shared/arena.js?v=6d35b87a03ed';
 const ink='#172436',alloy='#708295',ivory='#ffeed0',ice='#89f8ff';
 const tau=Math.PI*2;
 function dish(m,x,z,angle){
@@ -79,6 +81,7 @@ export function beacons(m,t,bomb){
     });
     m.reset();
   }
+  if(districts[mapId])return ambience(m,t);
   if(mapId==='solstice')return;
   const a=t*.074;
   m.pose(17*Math.sin(a),12.5+.53*Math.sin(t),19*Math.cos(a),a+1.57,.08,.09);

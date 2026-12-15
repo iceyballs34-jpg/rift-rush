@@ -1,5 +1,5 @@
-import {passbook,publicEndpoint} from './relay.js?v=0e7a5606546f';
-import {validCode} from './codes.js?v=0e7a5606546f';
+import {passbook,publicEndpoint} from './relay.js?v=6d35b87a03ed';
+import {validCode} from './codes.js?v=6d35b87a03ed';
 
 // Each open game has one temporary ID. Only queue state, public keys and
 // expiration data are advertised. An invitation never contains a player's name.
@@ -23,7 +23,7 @@ export function nextGroup(players,mode) {
   if(mode.startsWith('p')) batch.sort((a,b)=>Number(!!b.lead)-Number(!!a.lead)||byTicket(a,b));
   return batch;
 }
-export function directory({draw,match,channel='v6',Socket=WebSocket,now=Date.now}) {
+export function directory({draw,match,channel='v7',Socket=WebSocket,now=Date.now}) {
   const others=new Map();
   let book,me,ws,connected=false,stopped=false,retry,timer,lastSent=0;
   let forming,signature='',stable=0,attempt=0,reading=false,lastReply=0,pendingHello=false;

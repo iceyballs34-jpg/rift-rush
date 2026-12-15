@@ -1,6 +1,6 @@
-import {clamp,angle} from '../shared/arena.js?v=0e7a5606546f';
-import {move} from '../shared/movement.js?v=0e7a5606546f';
-import {act} from '../shared/equipment.js?v=0e7a5606546f';
+import {clamp,angle} from '../shared/arena.js?v=6d35b87a03ed';
+import {move} from '../shared/movement.js?v=6d35b87a03ed';
+import {act} from '../shared/equipment.js?v=6d35b87a03ed';
 
 export function simulate(p,c,phase) {
   if (!p.alive||phase==='over') return;
@@ -36,6 +36,8 @@ export class Prediction {
       if (!older||!older.alive) return p;
       const out={...p};
       for (const k of ['x','y','z','pitch','travel','height','vx','vz']) out[k]=older[k]+(p[k]-older[k])*f;
+      if(p.state==='inspect'&&older.state===p.state&&older.gun===p.gun&&older.ticks>=p.ticks)
+        out.ticks=older.ticks+(p.ticks-older.ticks)*f;
       out.yaw=older.yaw+angle(p.yaw-older.yaw)*f;
       return out;
     });
