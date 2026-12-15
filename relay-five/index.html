@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-local="true">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Relay Five · Switchyard</title>
+  <link rel="stylesheet" href="./client/style.css">
+  <link rel="icon" href="./client/mark.svg">
+</head>
+<body>
+  <canvas id="world"></canvas>
+  <main id="lobby">
+    <header>
+      <div class="brand"><img src="./client/mark.svg" alt=""> R5 <span>/</span> TACTICAL SERIES</div>
+      <button id="help">CONTROLS <kbd>H</kbd></button>
+    </header>
+    <section id="intro">
+      <div class="eyebrow"><i></i> 5V5 &nbsp; / &nbsp; CORE DEFUSAL</div>
+      <h1>RELAY<br><em>FIVE</em></h1>
+      <div class="subtitle">First to 7 rounds &nbsp;·&nbsp; You and 9 bots</div>
+      <form id="join">
+        <div id="teams" role="group" aria-label="Choose side">
+          <button type="button" aria-pressed="true" data-team="0">ATTACK</button>
+          <button type="button" aria-pressed="false" data-team="1">DEFEND</button>
+        </div>
+        <div class="options">
+          <label>CALLSIGN<input id="name" maxlength="14" pattern="[a-zA-Z0-9 _\-]{1,14}" autocomplete="off" value="Pilot" required></label>
+          <fieldset><legend>FINISH</legend>
+            <button type="button" class="paint on" data-skin="0" title="Solar orange" aria-label="Solar orange"></button>
+            <button type="button" class="paint" data-skin="1" title="Glacier blue" aria-label="Glacier blue"></button>
+          </fieldset>
+        </div>
+        <button id="deploy" type="submit">PLAY NOW</button>
+        <div id="error" role="status"></div>
+      </form>
+    </section>
+    <footer><span><i></i> SWITCHYARD</span><span>60 HZ &nbsp; • &nbsp; BOT MATCH</span></footer>
+  </main>
+  <dialog id="guide">
+    <div class="heading">Controls <button id="back">CLOSE ×</button></div>
+    <p>Attackers carry the relay core to A or B. Hold E while stationary to plant. Defenders hold E near the active core to defuse it.</p>
+    <div id="keys"></div>
+    <label><input type="checkbox" id="gentle" checked> Reduce flash intensity and ringing</label>
+    <label><input type="checkbox" id="mute"> Mute all audio</label>
+  </dialog>
+  <section id="hud" hidden>
+    <canvas id="radar" width="420" height="420"></canvas>
+    <div id="bank"></div><div id="top"></div><div id="feed"></div>
+    <div id="scope" hidden></div><div id="reticle"><i></i><b></b></div>
+    <div id="marker" hidden>╳</div><div id="hurt"></div>
+    <div id="message"></div>
+    <div id="health"></div><div id="kit"></div>
+    <div id="prompt"></div><div id="progress" hidden><i></i></div>
+    <div id="mist"></div><div id="whiteout"></div>
+    <div id="pad" hidden>
+      <div id="stick" data-control="stick"><i></i></div>
+      <div id="padmenu">
+        <button data-control="menu" aria-label="Menu">Ⅱ</button>
+        <button data-control="scores">Stats</button>
+      </div>
+      <div id="padact">
+        <button data-control="scope">Zoom</button>
+        <button data-control="jump">Jump</button>
+        <button data-control="reload">Reload</button>
+        <button data-control="fire">Fire</button>
+        <button data-control="duck">Duck</button>
+        <button data-control="use">Use</button>
+      </div>
+    </div>
+    <div id="phaseActions" hidden>
+      <button id="openShop">Buy</button><button id="ready">Ready</button>
+    </div>
+    <div id="scores" class="panel" hidden></div>
+    <div id="shop" class="panel" hidden></div>
+    <div id="unlock" hidden>
+      <div class="pause"><strong>Match menu</strong>
+        <button id="resume">RESUME</button><button id="options">CONTROLS</button>
+        <button id="leave">LEAVE MATCH</button>
+      </div>
+    </div>
+  </section>
+  <script type="module" src="./client/play.js"></script>
+</body>
+</html>

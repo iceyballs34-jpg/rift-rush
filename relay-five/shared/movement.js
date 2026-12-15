@@ -1,0 +1,78 @@
+import {DT,walls,bounds,overlaps,clamp} from './arena.js';
+
+export const STAND=1.82, DUCK=1.18, RADIUS=.32;
+export const eye = p => ({x:p.x,y:p.y+p.height-.15,z:p.z});
+export const speed = p => Math.hypot(p.vx,p.vz);
+export function spawn(id) {
+  return {x:(id%5-2)*1.85, y:0, z:id<5?22:-22, vx:0,vy:0,vz:0,
+    height:STAND, tucked:false, grounded:true, yaw:id<5?0:Math.PI, pitch:0, stride:0};
+}
+export function hitboxes(p) {
+  const h=p.height, lean=clamp(p.vx*.012,-.07,.07), forward=clamp(p.vz*.012,-.07,.07);
+  return [
+    {...bounds(p.x+lean,p.y+h-.35,p.z+forward,.37,.35,.37),zone:'head'},
+    {...bounds(p.x+lean/2,p.y+h*.35,p.z+forward/2,.61,h*.65-.35,.49),zone:'body'},
+    {...bounds(p.x,p.y,p.z,.49,h*.35,.44),zone:'legs'}
+  ];
+}
+function resize(p,duck) {
+  const next=duck?DUCK:STAND;
+  if (next===p.height) return;
+  // Pull the feet up in the air. Standing back up needs actual clearance.
+  const feet=p.y+(duck&&!p.grounded&&!p.tucked?STAND-DUCK:0);
+  if (walls.some(w=>overlaps(p,w,RADIUS)&&feet<w.y1&&feet+next>w.y0)) return;
+  if (feet>p.y) p.tucked=true;
+  p.height=next; p.y=feet;
+}
+function collide(p) {
+  for (const axis of ['x','z']) {
+    const v='v'+axis;
+    p[axis]+=p[v]*DT;
+    for (const w of walls) {
+      if (!overlaps(p,w,RADIUS)||p.y>=w.y1||p.y+p.height<=w.y0) continue;
+      if (p[v]>0) p[axis]=w[axis+'0']-RADIUS;
+      if (p[v]<0) p[axis]=w[axis+'1']+RADIUS;
+      p[v]=0;
+    }
+  }
+  const before=p.y;
+  p.y+=p.vy*DT; p.grounded=false;
+  let floor=0;
+  for (const w of walls) {
+    if (!overlaps(p,w,RADIUS)) continue;
+    if (before>=w.y1) floor=Math.max(floor,w.y1);
+    if (before+p.height<=w.y0 && p.y+p.height>w.y0) {
+      p.y=w.y0-p.height; p.vy=0;
+    }
+  }
+  if (p.y<=floor) { p.y=floor; p.vy=0; p.grounded=true; p.tucked=false; }
+}
+// One fixed tick. Both endpoints replay exactly the same collision / input code.
+export function move(p,c) {
+  p.yaw=c.yaw; p.pitch=c.pitch;
+  resize(p,c.duck);
+  const norm=Math.hypot(c.right,c.forward)||1, sin=Math.sin(c.yaw), cos=Math.cos(c.yaw);
+  const x=(cos*c.right+sin*c.forward)/norm, z=(sin*c.right-cos*c.forward)/norm;
+  const cap=p.height===DUCK?2.25:c.walk?2.65:5.9;
+  // Jump before friction. Holding jump queues another hop on the landing tick.
+  if (p.grounded&&c.jump) { p.vy=6.3; p.grounded=false; }
+  if (p.grounded) {
+    const v=speed(p), reversing=p.vx*x+p.vz*z < -.1;
+    const scale=Math.max(0,v-Math.max(v,2.1)*(reversing?13:7)*DT)/(v||1);
+    p.vx*=scale; p.vz*=scale;
+  }
+  // Limit only the component along wish direction in air, allowing curved strafes.
+  const projection=p.vx*x+p.vz*z;
+  const add=clamp((p.grounded?cap:1.15)-projection,0,(p.grounded?11:5.8)*cap*DT);
+  p.vx+=x*add; p.vz+=z*add;
+  const limit=Math.max(1,speed(p)/11);
+  p.vx/=limit; p.vz/=limit;
+  p.vy-=20*DT;
+  collide(p);
+  p.stride+=p.grounded?speed(p)*DT:0;
+  if (p.stride>2.1) {
+    p.stride=0;
+    return !c.walk && p.height===STAND && speed(p)>2.8;
+  }
+  return false;
+}
