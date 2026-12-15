@@ -4,7 +4,7 @@ import {game,tick,snapshot} from './game.js';
 import {names,purchase} from './rounds.js';
 import {sanitize,neutral} from '../shared/input.js';
 
-export const VERSION=2;
+export const VERSION=3;
 export class Room {
   seats=new Map();
   started=false;

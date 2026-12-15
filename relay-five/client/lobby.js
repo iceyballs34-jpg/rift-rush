@@ -78,7 +78,7 @@ export function roomMenu({profile,play,onStart,onLeave}) {
     const {connectRoom,validCode}=await library;
     if(id!==session) return;
     const code=el('roomCode').value;
-    if(!host&&!validCode(code)) {el('roomError').textContent='Check the 10-character code.';return;}
+    if(!host&&!validCode(code)) {el('roomError').textContent='Check the 16-character code.';return;}
     if(!modal.open) modal.showModal();
     el('roomError').textContent='';el('roomTitle').textContent=host?'Your room':'Joining room';
     el('findRoom').hidden=true;el('waiting').hidden=false;
@@ -90,7 +90,7 @@ export function roomMenu({profile,play,onStart,onLeave}) {
       if(id!==session) return;
       clear();
       if(host) {modal.close();el('error').textContent=reason;}
-      else {open(code);el('roomError').textContent=reason;}
+      else {open(code);el('guestName').value=player.name;el('roomError').textContent=reason;}
     }
     try {
       room=connectRoom({host,code,profile:player,fail,
