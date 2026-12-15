@@ -1,6 +1,7 @@
-import {maps,sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js?v=cf631f0238fa';
-import {eye} from '../shared/movement.js?v=cf631f0238fa';
-import {catalog,equipped,scatter} from '../shared/equipment.js?v=cf631f0238fa';
+import {knives} from '../shared/finishes.js?v=ccdcf09ca76a';
+import {maps,sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js?v=ccdcf09ca76a';
+import {eye} from '../shared/movement.js?v=ccdcf09ca76a';
+import {catalog,equipped,scatter} from '../shared/equipment.js?v=ccdcf09ca76a';
 
 export const el=id=>document.getElementById(id);
 const html=(id,v)=>{if (el(id).innerHTML!==v) el(id).innerHTML=v;};
@@ -108,9 +109,9 @@ export function update(s,p,fx,now) {
     (e.head?' ◎':'')+(e.through?' ▥':'')+(e.smoked?' '+icon('smoke'):'')+' '+e.to+'</div>').join(''));
   html('health',icon('hp')+p.hp+' '+icon(p.helmet?'helm':'vest')+p.armor+(p.kit?' '+icon('kit'):''));
   const slots=p.inv.slice(1).map((a,i)=>'<div data-control="slot" data-slot="'+(i+1)+'" class="'+(i+1===p.slot?'active':'')+'">'+
-    (i===3?p.util.map(icon).join(''):a?(touch?'':catalog[a.id].name+' ')+icon(a.id):'–')+(touch?'':' <kbd>'+(i+1)+'</kbd>')+'</div>').join('');
+    (i===3?p.util.map(icon).join(''):a?(touch?'':(a.id==='knife'?(knives[p.blade]||knives[0])[0]:catalog[a.id].name)+' ')+icon(a.id):'–')+(touch?'':' <kbd>'+(i+1)+'</kbd>')+'</div>').join('');
   html('kit',slots+'<strong>'+(p.state==='reload'?'RELOADING':catalog[h.id].mag?h.ammo+
-    ' <small>/ '+h.reserve+'</small>':catalog[h.id].name)+'</strong>');
+    ' <small>/ '+h.reserve+'</small>':h.id==='knife'?(knives[p.blade]||knives[0])[0]:catalog[h.id].name)+'</strong>');
   let msg='',hint='';
   if (s.phase==='over') {
     msg=s.winner===null?'<b>DRAW</b><br>Equal health':'<b class="t'+s.winner+'">'+label(s,s.winner)+' WINS '+(s.score[s.winner]>=7?'THE MATCH':'')+'</b><br>'+

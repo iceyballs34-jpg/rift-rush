@@ -1,17 +1,20 @@
+import {finish} from '../shared/finishes.js?v=ccdcf09ca76a';
 // For static web hosting. Use the same authoritative game rules, in this tab.
 // Advance once per fixed client input tick, so backgrounding cannot burn a round.
-import {game,tick,snapshot} from '../server/game.js?v=cf631f0238fa';
-import {purchase} from '../server/rounds.js?v=cf631f0238fa';
-import {sanitize} from '../shared/input.js?v=cf631f0238fa';
+import {game,tick,snapshot} from '../server/game.js?v=ccdcf09ca76a';
+import {purchase} from '../server/rounds.js?v=ccdcf09ca76a';
+import {sanitize} from '../shared/input.js?v=ccdcf09ca76a';
 
-export function practice(join,deliver) {
+export function practice(join,deliver,solo=null) {
   const g=game(join.arena), id=join.team===1?5:0, p=g.players[id];
   p.bot=false;
   p.name=String(join.name).replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,14)||'Pilot';
-  p.skin=join.skin===1?1:0;
+  Object.assign(p,finish(join));
+  if(solo) g.practice=solo(p);
   let ack=0;
   function publish() {
-    deliver(structuredClone(snapshot(g,id,ack)));
+    const s=structuredClone(snapshot(g,id,ack));
+    deliver(g.practice?g.practice.decorate(s):s);
     g.events=[];
   }
   publish();

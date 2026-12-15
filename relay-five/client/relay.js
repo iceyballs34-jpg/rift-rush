@@ -185,3 +185,20 @@ export function backup({room,host,id,ready,accept,unavailable},Socket=WebSocket)
   })().catch(fail);
   return {close};
 }
+
+// Public discovery uses ephemeral aliases. Only the intended queue members
+// can read the random room code sent over the shared presence channel.
+export async function passbook() {
+  const own=await identity();
+  async function pair(remote) {
+    const pub=await crypto.subtle.importKey('raw',un64(remote),curve,false,[]);
+    const bits=await crypto.subtle.deriveBits({name:'ECDH',public:pub},own.privateKey,256);
+    return aes(await hash('r5/offer/'+key64(bits)));
+  }
+  return {
+    id:own.pub,
+    wrap:async (id,value)=>key64(await seal(await pair(id),bytes(JSON.stringify(value)))),
+    read:async (id,cipher)=>JSON.parse(decoder.decode(await unseal(await pair(id),un64(cipher).buffer)))
+  };
+}
+export const publicEndpoint=channel=>url('online-'+channel);

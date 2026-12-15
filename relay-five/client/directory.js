@@ -1,0 +1,130 @@
+import {passbook,publicEndpoint} from './relay.js?v=ccdcf09ca76a';
+import {validCode} from './codes.js?v=ccdcf09ca76a';
+
+// Each open game has one temporary ID. Only queue state, public keys and
+// expiration data are advertised. An invitation never contains a player's name.
+const tags=['Altair','Nova','Vega','Comet','Lyra','Rift','Sol','Orbit','Echo','Iris','Zen','Luna'];
+export function alias(id) {
+  let seed=0;
+  for(const c of id) seed=(seed*31+c.charCodeAt(0))>>>0;
+  return tags[seed%tags.length]+'-'+(100+Math.floor(seed/17)%900);
+}
+const modes=['1v1','5v5'];
+export const required=mode=>mode==='1v1'?2:10;
+const validId=id=>typeof id==='string'&&/^B[\w+/]{86}=$/.test(id);
+const byTicket=(a,b)=>a.joined-b.joined||(a.id<b.id?-1:a.id>b.id?1:0);
+export function nextGroup(players,mode) {
+  if(!modes.includes(mode)) return [];
+  const batch=players.filter(p=>p.mode===mode).sort(byTicket).slice(0,required(mode));
+  return batch.length===required(mode)?batch:[];
+}
+export function directory({draw,match,channel='v5',Socket=WebSocket,now=Date.now}) {
+  const others=new Map();
+  let book,me,ws,connected=false,stopped=false,retry,timer,lastSent=0;
+  let forming,signature='',stable=0,attempt=0,reading=false,lastReply=0;
+  const roster=()=>[me,...others.values()];
+  function render(){
+    draw({connected,mode:me?.mode,players:connected?roster():[],id:me?.id,since:me?.joined});
+  }
+  function send(packet){
+    if(connected&&ws.readyState===1&&ws.bufferedAmount<16384)
+      ws.send(new TextEncoder().encode(JSON.stringify(packet)));
+  }
+  function announce(hello=false) {
+    if(!connected) return;
+    lastSent=now();
+    send({...me,hello});
+  }
+  function state(mode) {
+    if(!me||stopped) return;
+    forming=null;signature='';attempt++;
+    me.mode=mode;
+    me.joined=modes.includes(mode)?now():0;
+    announce();render();
+  }
+  function begin(mode,code,group) {
+    const host=!!group;
+    const stamp=me.joined;
+    state('link');
+    const tag=attempt;
+    if(host) forming={packets:[],at:0};
+    match({host,mode,code,name:alias(me.id),ready:async invite=>{
+      if(tag!==attempt||!host||!forming) return;
+      try {
+        const packets=await Promise.all(group.slice(1).map(async p=>({
+          id:me.id,to:p.id,payload:await book.wrap(p.id,{code:invite,mode,stamp:p.joined,leader:stamp})
+        })));
+        if(tag!==attempt||!forming) return;
+        forming.packets=packets;
+        for(const packet of packets) send(packet);
+        forming.at=now();
+      } catch { /* A stale or invalid member expires with the connection timer. */ }
+    }});
+  }
+  async function receive(data) {
+    if(stopped||!connected||!(data instanceof ArrayBuffer)||data.byteLength>820) return;
+    let p;
+    try {p=JSON.parse(new TextDecoder().decode(data));} catch {return;}
+    if(!validId(p?.id)||p.id===me.id) return;
+    if(p.to) {
+      if(p.to!==me.id||reading||!modes.includes(me.mode)||!others.has(p.id)||
+         typeof p.payload!=='string'||p.payload.length>400) return;
+      const tag=attempt;
+      reading=true;
+      try {
+        const ticket=await book.read(p.id,p.payload);
+        if(connected&&tag===attempt&&ticket.mode===me.mode&&ticket.stamp===me.joined&&
+            typeof ticket.code==='string'&&validCode(ticket.code)) begin(me.mode,ticket.code);
+      } catch { /* Ignore packets that are not decryptable by this guest. */ }
+      finally {reading=false;}
+      return;
+    }
+    if(p.mode==='bye'){others.delete(p.id);render();return;}
+    if(![...modes,'link','game','idle'].includes(p.mode)||!Number.isSafeInteger(p.joined)||
+        p.joined<0||(!others.has(p.id)&&others.size>=499)) return;
+    others.set(p.id,{id:p.id,mode:p.mode,joined:p.joined,seen:now()});
+    if(p.hello===true&&now()-lastReply>700){lastReply=now();announce();}
+  }
+  function step() {
+    if(!connected) return;
+    const time=now(),waiting=modes.includes(me.mode);
+    for(const [id,p] of others) if(time-p.seen>(modes.includes(p.mode)?12000:25000)) others.delete(id);
+    if(time-lastSent>=(waiting?2500:8000)) announce();
+    if(forming&&time-forming.at>=2300) {
+      for(const p of forming.packets) if(others.get(p.to)?.mode!=='link') send(p);
+      forming.at=time;
+    }
+    if(waiting) {
+      const group=nextGroup(roster(),me.mode);
+      const key=group.map(p=>p.id+p.joined).join('.');
+      if(signature!==key) {signature=key;stable=time;}
+      // A stable shared order elects one browser. No bots or auto-fill on timeout.
+      if(group[0]===me&&time-stable>=1700) begin(me.mode,null,group);
+    }
+    render();
+  }
+  function open(){
+    if(stopped) return;
+    const reconnect=()=>{
+      connected=false;others.clear();signature='';render();
+      if(!stopped) retry=setTimeout(open,5000);
+    };
+    try {ws=new Socket(publicEndpoint(channel));} catch {reconnect();return;}
+    ws.binaryType='arraybuffer';
+    ws.onopen=()=>{connected=true;announce(true);render();};
+    ws.onmessage=e=>receive(e.data);
+    ws.onclose=reconnect;
+    ws.onerror=()=>ws.close();
+  }
+  passbook().then(b=>{
+    if(stopped) return;
+    book=b;me={id:b.id,mode:'idle',joined:0};
+    open();timer=setInterval(step,600);
+  }).catch(()=>render());
+  render();
+  return {state,step,close(){
+    stopped=true;attempt++;
+    if(connected) send({id:me.id,mode:'bye'});
+    clearTimeout(retry);clearInterval(timer);ws?.close();connected=false;
+  }};
+}

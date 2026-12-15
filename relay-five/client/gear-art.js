@@ -1,5 +1,6 @@
-import {Mesh} from './mesh.js?v=cf631f0238fa';
-import {catalog} from '../shared/equipment.js?v=cf631f0238fa';
+import {wraps} from '../shared/finishes.js?v=ccdcf09ca76a';
+import {Mesh} from './mesh.js?v=ccdcf09ca76a';
+import {catalog} from '../shared/equipment.js?v=ccdcf09ca76a';
 
 // Art dimensions for the fictional equipment. The same mesh is used for the
 // first person view, the opponent's hands, the lobby and dropped pickups.
@@ -11,7 +12,7 @@ const designs={
 };
 const dark='#182231',graphite='#344359',ink='#0b101c',steel='#a5b7c5',light='#6cfff5',ivory='#fff6d8';
 const cache=new Map();
-export const skins=['#ff6025','#12cbff'];
+export const skins=wraps.map(v=>v[1]);
 
 export const sizeOf=id=>designs[id]?.[0]||.26;
 function build(id,c,detail) {
@@ -110,6 +111,19 @@ function build(id,c,detail) {
         panel(k*.041,-.048,rear+.038,.011,.051,.062,ink,5);
         block(k*.048,-.047,rear+.03,.003,.013,.046,c,4);
       }
+    }
+  }
+  // Retain object-space coordinates on coated panels so patterns move with
+  // the model, even when it is inspected or carried by a remote player.
+  const wrap=skins.indexOf(c);
+  if(wrap>=2){
+    const a=m.data;
+    for(let j=0;j<a.length;j+=10){
+      if(a[j+9]!==5||a[j+1]<-.085||a[j+6]+a[j+7]+a[j+8]<.35) continue;
+      a[j+6]=a[j+2]+a[j]*.37;
+      a[j+7]=a[j+1]+a[j]*.71;
+      a[j+8]=a[j];
+      a[j+9]=8+wrap;
     }
   }
   return m;

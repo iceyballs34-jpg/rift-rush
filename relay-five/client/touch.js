@@ -50,7 +50,7 @@ export function bindTouch(root,controls) {
     else if (mode==='menu') controls.pause();
     else if (mode==='scores') controls.score(true);
     else if (mode==='slot') controls.slot(Number(target.dataset.slot));
-    else if (mode==='pickup') controls.action('pickup');
+    else if (mode==='pickup'||mode==='inspect') controls.action(mode);
   });
   root.addEventListener('pointermove',e=>{
     const p=pointers.get(e.pointerId);

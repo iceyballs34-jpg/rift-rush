@@ -1,22 +1,23 @@
-import {showcase} from './operator.js?v=cf631f0238fa';
-import {mapId,angle,clamp,DT} from '../shared/arena.js?v=cf631f0238fa';
-import {eye} from '../shared/movement.js?v=cf631f0238fa';
-import {neutral} from '../shared/input.js?v=cf631f0238fa';
-import {graphics} from './gl.js?v=cf631f0238fa';
-import {yard} from './yard.js?v=cf631f0238fa';
-import {menuCam,scene,hand} from './models.js?v=cf631f0238fa';
-import {Prediction} from './prediction.js?v=cf631f0238fa';
-import {el,shop,board,update} from './hud.js?v=cf631f0238fa';
-import {enableAudio,play,volume} from './audio.js?v=cf631f0238fa';
+import {collection} from './collection.js?v=ccdcf09ca76a';
+import {showcase} from './operator.js?v=ccdcf09ca76a';
+import {mapId,angle,clamp,DT} from '../shared/arena.js?v=ccdcf09ca76a';
+import {eye} from '../shared/movement.js?v=ccdcf09ca76a';
+import {neutral} from '../shared/input.js?v=ccdcf09ca76a';
+import {graphics} from './gl.js?v=ccdcf09ca76a';
+import {yard} from './yard.js?v=ccdcf09ca76a';
+import {menuCam,scene,hand} from './models.js?v=ccdcf09ca76a';
+import {Prediction} from './prediction.js?v=ccdcf09ca76a';
+import {el,shop,board,update} from './hud.js?v=ccdcf09ca76a';
+import {enableAudio,play,volume} from './audio.js?v=ccdcf09ca76a';
 
-import {roomMenu,mapSelect} from './lobby.js?v=cf631f0238fa';
-import {bindTouch} from './touch.js?v=cf631f0238fa';
+import {roomMenu,mapSelect} from './lobby.js?v=ccdcf09ca76a';
+import {bindTouch} from './touch.js?v=ccdcf09ca76a';
 
 const browserMode=document.documentElement.dataset.local==='true';
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1025;
 document.documentElement.classList.toggle('touch',touch);
 el('pad').hidden=!touch;
-const practiceModule=browserMode?import('./local.js?v=cf631f0238fa'):null;
+const practiceModule=browserMode?import('./local.js?v=ccdcf09ca76a'):null;
 let selectMap,closeRoom,online=false;
 let localSend=null,team=0,paused=false,dragLook=false;
 document.querySelectorAll('[data-team]').forEach(button=>button.onclick=()=>{
@@ -42,7 +43,9 @@ el('keys').innerHTML=tips.map(([name,key])=>'<span>'+name+'</span><kbd>'+key+'</
 el('help').onclick=el('options').onclick=()=>el('guide').showModal();
 el('back').onclick=()=>el('guide').close();
 el('mute').onchange=volume;
-let socket,net,render,skin=0,shot=false,fireTap=false,slot=0,action='',yaw=0,pitch=0;
+const inventory=collection(),bag=inventory.bag;
+let earnedTimer;
+let socket,net,render,shot=false,fireTap=false,slot=0,action='',yaw=0,pitch=0;
 let arrived=0,last=0,step=0,view=0,uiTime=0,menuTime=0,shopCash=-1;
 const fx={kick:0,hit:0,hurt:0,traces:[],sounds:[],notice:'',noticeUntil:0};
 const connected=()=>!!net?.state;
@@ -104,12 +107,15 @@ el('ready').onclick=()=>send({type:'ready'});
 el('resume').onclick=()=>{try {enableAudio();} catch {} el('resume').textContent='RESUME';capture();};
 el('leave').onclick=()=>{
   if (online) {closeRoom();return;}
+  if(browserMode) {
+    closeRoom.status('idle');net=null;localSend=null;paused=false;clearInput();
+    document.exitPointerLock?.();
+    el('shop').hidden=true;el('hud').hidden=true;el('lobby').hidden=false;
+    el('deploy').disabled=false;
+    return;
+  }
   socket?.close();location.reload();
 };
-document.querySelectorAll('.paint').forEach(b=>b.onclick=()=>{
-  skin=Number(b.dataset.skin);
-  for (const a of document.querySelectorAll('.paint')) a.classList.toggle('on',a===b);
-});
 document.addEventListener('pointerlockchange',()=>{
   clearInput();
   el('unlock').hidden=locked()||!connected()||!el('shop').hidden;
@@ -118,7 +124,7 @@ window.addEventListener('blur',clearInput);
 window.addEventListener('keydown',e=>{
   const code=e.code;
   if (!connected()) {
-    if (el('room').open) return;
+    if (document.querySelector('dialog[open]')) return;
     if (code==='KeyH'&&document.activeElement!==el('name')&&!el('guide').open) el('guide').showModal();
     return;
   }
@@ -157,6 +163,14 @@ function receive(msg) {
   el('ready').hidden=!!msg.room;
   el('phaseActions').hidden=msg.phase!=='freeze'||!(touch||dragLook);
   const prev=net.state;
+  const gained=bag.score(msg,!prev);
+  if(gained) {
+    el('earned').textContent='+'+gained+' PT  ·  '+bag.coins+' PT';
+    el('balance').textContent=bag.coins+' PT';
+    el('earned').hidden=false;
+    clearTimeout(earnedTimer);earnedTimer=setTimeout(()=>el('earned').hidden=true,1950);
+  }
+  if(msg.autoView&&!online&&browserMode) {yaw=msg.me.yaw;pitch=msg.me.pitch;}
   arrived=performance.now();
   if (net.accept(msg)) {
     clearInput();yaw=msg.me.yaw;pitch=msg.me.pitch;view=msg.tick;
@@ -196,7 +210,8 @@ el('join').onsubmit=async e=>{
   if (browserMode) {
     try {
       const {practice}=await practiceModule;
-      localSend=practice({name:el('name').value,skin,team,arena:mapId},receive);
+      closeRoom.status('game');
+      localSend=practice({name:el('name').value,...bag.loadout(),team,arena:mapId},receive,inventory.practice());
     } catch (error) {
       el('error').textContent='Could not start a local match. Reload to retry.';
       el('deploy').disabled=false;
@@ -206,7 +221,7 @@ el('join').onsubmit=async e=>{
     return;
   }
   socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/play');
-  socket.onopen=()=>send({type:'join',name:el('name').value,skin,arena:mapId});
+  socket.onopen=()=>send({type:'join',name:el('name').value,...bag.loadout(),arena:mapId});
   socket.onmessage=e=>receive(JSON.parse(e.data));
   socket.onclose=()=>{
     net=null;clearInput();document.exitPointerLock?.();
@@ -233,7 +248,14 @@ function frame(now) {
   requestAnimationFrame(frame);
   const elapsed=Math.min(.1,(now-last)/1000);last=now;
   if (!connected()) {
-    if (now-menuTime>50||!menuTime) {render(menuCam(now/1000),null,innerWidth>730?showcase(now/1000,team,skin,innerWidth/innerHeight):null);menuTime=now;}
+    // Behind modal lists the 3D scene can rest while lobby heartbeats continue.
+    const covered=el('onlinePanel').open||el('room').open||el('owner').open||el('guide').open;
+    if ((!covered&&now-menuTime>50)||!menuTime) {
+      const t=now/1000;
+      const preview=inventory.preview(t);
+      render(menuCam(t),null,preview||(innerWidth>730?showcase(t,team,bag.selected('skin'),innerWidth/innerHeight):null));
+      menuTime=now;
+    }
     return;
   }
   if (browserMode&&!online&&((!locked()&&el('shop').hidden)||document.hidden)) return;
@@ -243,7 +265,7 @@ function frame(now) {
   const p=s.watch||net.local;
   fx.kick*=Math.exp(-elapsed*13);
   fx.sounds=fx.sounds.filter(e=>now-e.time<650);
-  fx.traces=fx.traces.filter(e=>now-e.time<80);
+  fx.traces=fx.traces.filter(e=>now-e.time<(e.spark?320:80));
   const cam={...eye(p),yaw:s.watch?p.yaw:yaw,pitch:(s.watch?p.pitch:pitch)+fx.kick*.019,
     fov:[1.31,.58,.255][p.zoom]};
   render(cam,scene(s,p,now/1000,fx.traces),p.alive?hand(p,now/1000,fx.kick):null);
@@ -252,8 +274,9 @@ function frame(now) {
 try {
   render=graphics(canvas,yard());
   selectMap=mapSelect(render);
+  el('nightSky').onchange=()=>render.daylight(!el('nightSky').checked);
   if(browserMode) closeRoom=roomMenu({
-    profile:()=>({name:el('name').value,team,skin,arena:mapId}),
+    profile:()=>({name:el('name').value,team,...bag.loadout(),arena:mapId}),
     play:receive,
     onStart(sendRoom,host) {
       online=true;net=new Prediction();localSend=sendRoom;step=0;

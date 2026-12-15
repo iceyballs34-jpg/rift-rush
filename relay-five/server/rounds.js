@@ -1,6 +1,6 @@
-import {HZ,flat,point,siteAt,clear} from '../shared/arena.js?v=cf631f0238fa';
-import {spawn,eye,speed} from '../shared/movement.js?v=cf631f0238fa';
-import {catalog,item,newKit,ready,equip} from '../shared/equipment.js?v=cf631f0238fa';
+import {HZ,flat,point,siteAt,clear} from '../shared/arena.js?v=ccdcf09ca76a';
+import {spawn,eye,speed} from '../shared/movement.js?v=ccdcf09ca76a';
+import {catalog,item,newKit,ready,equip} from '../shared/equipment.js?v=ccdcf09ca76a';
 
 export const FREEZE=15*HZ, LIVE=115*HZ, ARMED=40*HZ, INTERMISSION=5*HZ;
 export const names=['Kite','Volt','Fable','Patch','Mars','Pixel','Echo','Finch','Lark','Glitch'];

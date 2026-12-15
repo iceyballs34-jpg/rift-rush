@@ -1,8 +1,9 @@
-import {Mesh} from './mesh.js?v=cf631f0238fa';
-import {speed} from '../shared/movement.js?v=cf631f0238fa';
-import {clamp} from '../shared/arena.js?v=cf631f0238fa';
-import {catalog} from '../shared/equipment.js?v=cf631f0238fa';
-import {emitter,glove,skins} from './gear-art.js?v=cf631f0238fa';
+import {knifeArt} from './knives.js?v=ccdcf09ca76a';
+import {Mesh} from './mesh.js?v=ccdcf09ca76a';
+import {speed} from '../shared/movement.js?v=ccdcf09ca76a';
+import {clamp} from '../shared/arena.js?v=ccdcf09ca76a';
+import {catalog} from '../shared/equipment.js?v=ccdcf09ca76a';
+import {emitter,glove,skins} from './gear-art.js?v=ccdcf09ca76a';
 
 const dark='#121c29',cloth='#253244',plate='#485b73',edge='#728499',black='#080f19';
 const trim=['#ff6125','#13c6e7'], glow=['#ffd780','#93ffff'];
@@ -127,7 +128,7 @@ export function operator(m,p,t,show=false,detail=false) {
   });
   const headY=p.height-.17+breath+bob*.5;
   m.local(-roll*.59,headY,-.046-forward*.067,show?-.32+.075*Math.sin(t*.63):0,p.pitch*.79-(show?.18:.048),roll,()=>{
-    m.stamp(asset('helmet'+side+detail,a=>helmet(a,side,detail)));
+    m.stamp(asset('helmet'+side+detail,a=>helmet(a,side,detail)),p.bubble?1.75:1);
   });
   const id=p.gun||'pip',spec=catalog[id]||catalog.pip;
   const reloading=p.state==='reload'?Math.sin(Math.PI*p.ticks/(spec.reload||112)):0;
@@ -135,8 +136,8 @@ export function operator(m,p,t,show=false,detail=false) {
   const center=show?[.088,chest-.17,-.379]:[.116,chest-.04+vertical*.28,-.428+Math.abs(vertical)*.056];
   const wrists=[];
   m.local(...center,aim,vertical,show?-.12:0,()=>{
-    if(spec.mag) emitter(m,id,skins[p.skin===1?1:0],reloading,false,detail,.93);
-    else if(id==='knife') m.loft(0,0,0,[[-.07,.05,.05],[.06,.089,.043],[.32,.012,.012]],c,4);
+    if(spec.mag) emitter(m,id,skins[p.skin]||skins[0],reloading,false,detail,.93);
+    else if(id==='knife') knifeArt(m,p.blade,c,0,0);
     else m.tube(0,0,0,.071,.157,c,'y',10,5);
     for(const k of [-1,1]){
       const hand=k===1?[.008,-.101,.039]:spec.slot===1?[-.028,-.078,-.197]:[-.043,-.091,-.032];

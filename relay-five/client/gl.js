@@ -1,4 +1,4 @@
-import {walls} from '../shared/arena.js?v=cf631f0238fa';
+import {walls} from '../shared/arena.js?v=ccdcf09ca76a';
 // One directional depth map, simple procedural materials, atmospheric sky and fog.
 const textureNoise=`
 float hash(vec2 p){
@@ -41,7 +41,7 @@ in vec3 p,n,tint;
 flat in float material;
 uniform vec3 eye;
 uniform highp int pass;
-uniform float theme;
+uniform float theme,daylight;
 uniform highp sampler2DShadow shadows;
 out vec4 col;
 ${projection}
@@ -62,6 +62,31 @@ void main(){
   float exposure=pass==2?1.:shade();
   float key=max(0.,dot(light,n))*exposure;
   vec3 base=tint;
+  if(material>=10. && material<=15.) {
+    vec2 uv=tint.xy*18.;
+    float wave=sin(1.8*uv.x+1.3*uv.y+1.4*sin(2.4*uv.y));
+    float marble=noise2(uv*.8)+.33*noise2(uv*3.3);
+    float vein=1.-smoothstep(.04,.17,abs(wave-.45));
+    if(material==10.) {
+      base=mix(vec3(.09,.025,.32),vec3(.68,.15,1.),smoothstep(.35,.9,marble));
+      base+=vein*vec3(.22,.54,.95)+step(.989,hash(floor(uv*12.)));
+    } else if(material==11.) {
+      base=mix(vec3(.58,.024,.054),vec3(1.,.61,.09),.48+wave*.51);
+      base+=vein*vec3(.91,.77,.04);
+    } else if(material==12.) {
+      float path=abs(fract(uv.x+floor(uv.y*2.)*.32)-.5);
+      base=mix(vec3(.012,.21,.24),vec3(.1,1.,.76),step(path,.115));
+      base+=.22*step(.72,marble);
+    } else if(material==13.) {
+      base=mix(vec3(.4,.017,.47),vec3(1.,.24,.71),step(.42,fract(uv.x+uv.y)));
+      base+=vec3(.37,.54,.65)*step(.91,fract(uv.x+uv.y));
+    } else if(material==14.) {
+      base=mix(vec3(.14,.32,.63),vec3(.87,1.,1.),step(.36,hash(floor(uv*1.4))));
+    } else {
+      base=mix(vec3(.67,.25,.02),vec3(1.,.84,.32),.5+wave*.48);
+      base+=vec3(.36,.26,.13)*step(.83,marble);
+    }
+  }
   vec2 tile=abs(n.y)>.5?p.xz:vec2(dot(p.xz,vec2(1.)),p.y);
   float rim=1.-clamp(abs(dot(n,dir)),0.,1.);
   float gloss=max(0.,dot(n,normalize(dir+light)));
@@ -102,7 +127,7 @@ void main(){
     lit=base*(vec3(.46,.55,.73)+vec3(.76,.73,.65)*mainLight+.10*n.y);
     lit+=vec3(.21,.24,.31)*pow(rim,3.)+vec3(.16,.11,.065)*max(0.,-n.z)*max(0.,n.x);
   }
-  if(material==4.||material==5.){
+  if(material==4.||material==5.||material>=10.){
     vec3 reflected=reflect(-dir,n);
     float band=smoothstep(.4,.57,reflected.y)-smoothstep(.63,.8,reflected.y);
     float spec=pow(gloss,28.)*.31+pow(gloss,112.)*.35;
@@ -127,7 +152,10 @@ void main(){
     float fog=1.-exp(-.000195*dot(eye-p,eye-p));
     if(theme==1.) lit*=vec3(1.07,.98,.88);
     if(theme==2.) lit*=vec3(.84,.92,1.08);
-    lit=mix(lit,theme==1.?vec3(1.,.72,.46):theme==2.?vec3(.5,.72,.91):vec3(.77,.851,.86),fog);
+    if(daylight<.5){
+      if(material!=3.) lit*=mix(vec3(.74,.76,.97),vec3(.86,.78,1.08),key);
+      lit=mix(lit,vec3(.23,.20,.42),fog);
+    } else lit=mix(lit,theme==1.?vec3(1.,.72,.46):theme==2.?vec3(.5,.72,.91):vec3(.77,.851,.86),fog);
   }
   col=vec4(max(vec3(0.),(lit-.41)*1.057+.41),1.);
 }`;
@@ -140,13 +168,46 @@ void main(){
 const skyFragment=`#version 300 es
 precision highp float;
 in vec2 uv;
-uniform float theme;
+uniform float theme,daylight;
 uniform mat3 camera;
 uniform vec2 scale;
 out vec4 col;
 ${textureNoise}
+// An all-sky stereographic projection keeps the star field fixed in the
+// world. Multi-frequency dust clouds follow a slanted galactic plane.
+float stars(vec2 p,float density){
+  vec2 cell=floor(p);
+  float b=hash(cell);
+  vec2 offset=vec2(hash(cell+3.1),hash(cell-4.72))*.7+.15;
+  vec2 r=fract(p)-offset;
+  float radius=.025+.055*hash(cell+3.7);
+  float disc=exp(-dot(r,r)/(radius*radius));
+  return step(1.-density,b)*(disc+.11*exp(-dot(r,r)*23.));
+}
+vec3 galaxy(vec3 d) {
+  vec2 p=d.xz/(1.05+max(-.1,d.y));
+  vec3 sky=mix(vec3(.24,.135,.365),vec3(.014,.021,.097),smoothstep(.0,.57,d.y));
+  vec2 uv=vec2(p.x-p.y*.74,p.y+p.x*.74)*5.7;
+  float n=noise2(uv)*.5+noise2(uv*2.08)*.27+noise2(uv*4.4)*.14+
+          noise2(uv*9.6)*.06+noise2(uv*24.)*.03;
+  float plane=dot(d,normalize(vec3(.18,.87,.46)))+.13*(n-.5);
+  float band=exp(-abs(plane)*6.2);
+  float core=pow(max(0.,dot(d,normalize(vec3(-.32,.52,-.91)))),7.);
+  float lane=abs(plane+(noise2(uv*2.6)-.5)*.09);
+  float dust=.34+.66*smoothstep(.003,.048,lane);
+  float wisps=smoothstep(.14,.93,n+.15*noise2(uv*54.));
+  vec3 nebula=mix(vec3(.11,.37,.85),vec3(.66,.21,.83),smoothstep(.34,.75,n));
+  sky+=nebula*(band*wisps*1.3+smoothstep(.44,.74,n)*.2);
+  sky+=vec3(1.,.72,.52)*band*core*wisps*dust*1.78;
+  sky*=mix(1.,dust,.58*band);
+  float sparks=stars(p*107.,.19)*.91+stars(p*263.,.33)*.66+stars(p*52.,.055)*1.45;
+  vec3 light=mix(vec3(.57,.78,1.),vec3(1.,.88,.72),noise2(uv*6.));
+  sky+=light*(sparks+band*dust*wisps*pow(hash(floor(p*910.)),11.)*1.5);
+  return sky+vec3(.11,.085,.13)*exp(-7.*abs(d.y));
+}
 void main(){
   vec3 d=normalize(transpose(camera)*vec3(uv/scale,-1.));
+  if(daylight<.5){col=vec4(galaxy(d),1.);return;}
   vec3 c=mix(vec3(.91,.89,.79),vec3(.22,.59,.82),smoothstep(-.06,.68,d.y));
   if(theme==1.) c=mix(vec3(1.,.8,.51),vec3(.64,.24,.35),smoothstep(-.1,.62,d.y));
   if(theme==2.) {
@@ -255,7 +316,7 @@ void main(){col=vec4(1.);}`);
   }
   loadMap(null,0);
   // Reduce pixel load on sustained slow frames. HUD and touch targets stay native.
-  let quality=1,last=0,slow=0,fast=0;
+  let quality=1,last=0,slow=0,fast=0,menuScale=1,menuLast=0;
   function render(cam,scene,model) {
     const now=performance.now(), ms=now-last;
     if (scene&&last) {
@@ -265,7 +326,14 @@ void main(){col=vec4(1.);}`);
       if (fast>=150) {quality=Math.min(1,quality+.1);fast=0;}
     }
     last=scene?now:0;
-    const ratio=quality*Math.min(devicePixelRatio,1.5,1920/innerWidth,1200/innerHeight);
+    // Reduce idle GPU load on phones and software WebGL without blurring text.
+    if(!scene){
+      const delay=now-menuLast;
+      if(menuLast&&delay>160&&delay<4000) menuScale=Math.max(.63,menuScale*.9);
+      else if(delay<85) menuScale=Math.min(1,menuScale+.005);
+      menuLast=now;
+    } else menuLast=0;
+    const ratio=(scene?quality:menuScale)*Math.min(devicePixelRatio,1.5,1920/innerWidth,1200/innerHeight);
     const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if (canvas.width!==w||canvas.height!==h) {canvas.width=w;canvas.height=h;}
     gl.viewport(0,0,w,h);
@@ -278,13 +346,19 @@ void main(){col=vec4(1.);}`);
       gl.uniform2f(gl.getUniformLocation(pr,'scale'),factor*h/w,factor);
       gl.uniformMatrix3fv(gl.getUniformLocation(pr,'camera'),false,matrix);
     }
-    view(sky,cam.fov);gl.disable(gl.DEPTH_TEST);gl.drawArrays(gl.TRIANGLES,0,3);
+
     gl.enable(gl.DEPTH_TEST); view(world,cam.fov);
     gl.uniform3f(gl.getUniformLocation(world,'eye'),cam.x,cam.y,cam.z);
     draw(1);
     if (scene) draw(1,scene);
+    view(sky,cam.fov);gl.drawArrays(gl.TRIANGLES,0,3);
     if (model) {
       gl.clear(gl.DEPTH_BUFFER_BIT);view(world,Math.max(1.18,2*Math.atan(.61*h/w)));draw(2,model);
+    }
+  };
+  render.daylight=day=>{
+    for(const p of [sky,world]){
+      gl.useProgram(p);gl.uniform1f(gl.getUniformLocation(p,'daylight'),day?1:0);
     }
   };
   render.loadMap=loadMap;

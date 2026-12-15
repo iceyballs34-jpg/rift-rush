@@ -1,13 +1,13 @@
-import {backup,route} from './relay.js?v=cf631f0238fa';
-import {Room,VERSION} from '../server/room.js?v=cf631f0238fa';
-import {maps} from '../shared/arena.js?v=cf631f0238fa';
-import {catalog} from '../shared/equipment.js?v=cf631f0238fa';
+import {validCode,cleanCode} from './codes.js?v=ccdcf09ca76a';
+export {validCode};
+import {backup,route} from './relay.js?v=ccdcf09ca76a';
+import {Room,VERSION} from '../server/room.js?v=ccdcf09ca76a';
+import {maps} from '../shared/arena.js?v=ccdcf09ca76a';
+import {catalog} from '../shared/equipment.js?v=ccdcf09ca76a';
 
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const token=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>alphabet[v%32]).join('');
 const prefix='relay5-v'+VERSION+'-';
-const cleanCode=s=>String(s||'').replace(/[\s-]/g,'').toUpperCase();
-export const validCode=s=>/^[A-HJ-NP-Z2-9]{16}$/.test(cleanCode(s));
 export const inviteCode=()=>cleanCode(new URLSearchParams(location.hash.slice(1)).get('room'));
 export const invitation=(code,duel=false)=>location.href.split('#')[0]+'#room='+code+(duel?'&mode=duel':'');
 
@@ -27,13 +27,22 @@ export function fromHost(m) {
   if (!m||typeof m!=='object'||!safeTree(m)) return false;
   if (Number.isSafeInteger(m.ping)||typeof m.notice==='string'||m.type==='full'||m.type==='end') return true;
   if (!Object.hasOwn(maps,m.arena)) return false;
-  if(m.type==='roster') return Array.isArray(m.players)&&m.players.length<=10;
-  const valid=p=>p&&Array.isArray(p.inv)&&p.inv.length===6&&p.inv[p.slot]&&
+  const named=p=>p&&typeof p.name==='string'&&p.name.length>0&&p.name.length<=14&&
+    (p.team===0||p.team===1)&&Number.isInteger(p.id)&&p.id>=0&&p.id<10;
+  if(m.type==='roster') return Array.isArray(m.players)&&m.players.length<=(m.duel?2:10)&&m.players.every(named);
+  const pose=p=>p&&[p.x,p.y,p.z,p.yaw,p.pitch,p.height,p.travel].every(Number.isFinite);
+  const valid=p=>named(p)&&pose(p)&&Array.isArray(p.inv)&&p.inv.length===6&&p.inv[p.slot]&&
     p.inv.every(a=>!a||Object.hasOwn(catalog,a.id))&&Array.isArray(p.util)&&
     p.util.every(id=>Object.hasOwn(catalog,id))&&typeof p.name==='string';
   return m.room===true&&Number.isSafeInteger(m.tick)&&valid(m.me)&&(!m.watch||valid(m.watch))
     &&['players','board','events','radar','fields','feed','projectiles','drops','score'].every(k=>Array.isArray(m[k]))
-    &&m.board.length===(m.duel?2:10)&&m.board.every(p=>typeof p.name==='string'&&p.name.length>0);
+    &&m.board.length===(m.duel?2:10)&&m.board.every(p=>named(p)&&typeof p.bot==='boolean')&&m.score.length===2
+    &&m.players.length<=10&&m.players.every(p=>pose(p)&&Object.hasOwn(catalog,p.gun))
+    &&m.drops.every(p=>p?.held&&Object.hasOwn(catalog,p.held.id))
+    &&m.events.every(e=>e&&typeof e.type==='string')
+    &&m.feed.every(e=>e&&typeof e.from==='string'&&typeof e.to==='string')
+    &&m.radar.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z))
+    &&m.fields.every(Boolean)&&m.projectiles.every(Boolean);
 }
 
 // Only the multiplayer screen loads the pinned MIT-licensed signaling client.
@@ -41,7 +50,7 @@ let loaded;
 function library() {
   if (!loaded) loaded=new Promise((resolve,reject)=>{
     const el=document.createElement('script');
-    el.src=new URL('../vendor/peerjs.min.js?v=cf631f0238fa',import.meta.url).href;
+    el.src=new URL('../vendor/peerjs.min.js?v=ccdcf09ca76a',import.meta.url).href;
     el.onload=()=>window.Peer?resolve(window.Peer):reject(Error('WebRTC unavailable'));
     el.onerror=()=>reject(Error('Peer library unavailable'));
     document.head.append(el);
@@ -76,12 +85,12 @@ function tabPort(code,id,host) {
   return port;
 }
 
-export function connectRoom({host,code,profile,status,roster,match,fail}) {
+export function connectRoom({host,code,profile,status,roster,match,fail,publicGame=false}) {
   code=host?token(16):cleanCode(code);
   if(!validCode(code)) throw Error('Enter the 16-character room code.');
-  const sim=host?new Room(profile.arena,profile.duel===true):null;
+  const sim=host?new Room(profile.arena,profile.duel===true,publicGame):null;
   const peers=new Map();
-  const local=typeof BroadcastChannel==='function'?new BroadcastChannel(prefix+code):null;
+  const local=!publicGame&&typeof BroadcastChannel==='function'?new BroadcastChannel(prefix+code):null;
   let peer,closed=false,upstream,clock,discovery,iceTimer,lastHost=performance.now();
   let online=false,linked=false,started=false,answered=false;
   let relay,relayTimer,relayOnline=false;
@@ -125,7 +134,7 @@ export function connectRoom({host,code,profile,status,roster,match,fail}) {
     port.closed=()=>{
       if(closed||peers.get(id)!==port) return;
       peers.delete(id);sim.remove(id);port.close();
-      if(sim.ended) stop('Your opponent left the duel. Host a new 1v1 to play again.');
+      if(sim.ended) stop(publicGame?'A player disconnected. Queue again to start a new match.':'Your opponent left the duel. Host a new 1v1 to play again.');
     };
     port.receive=m=>{
       if(closed||peers.get(id)!==port||!m||typeof m!=='object') return;
@@ -172,7 +181,8 @@ export function connectRoom({host,code,profile,status,roster,match,fail}) {
   },2500);
   function hostStatus() {
     if(closed) return;
-    if(online) status(readyText,true);
+    if(publicGame) status(relayOnline?'Match found · connecting players…':'Opening match…',relayOnline);
+    else if(online) status(readyText,true);
     else if(relayOnline) status('Online via encrypted relay · share your invite link',true);
     else status('Same browser only · connecting to online services…',false);
   }
@@ -282,7 +292,7 @@ export function connectRoom({host,code,profile,status,roster,match,fail}) {
     };
     status('Opening online room…',false);
     iceTimer=setTimeout(()=>{if(!online&&!closed) offline();},12000);
-    fallback();signal();
+    fallback();if(!publicGame) signal();
   } else {
     status('Finding the host…',false);
     if(local) {
@@ -291,8 +301,11 @@ export function connectRoom({host,code,profile,status,roster,match,fail}) {
       };
       local.postMessage({type:'seek',id:key});
     }
-    discovery=setTimeout(signal,360);
-    relayTimer=setTimeout(fallback,4500);
+    if(publicGame) fallback();
+    else {
+      discovery=setTimeout(signal,360);
+      relayTimer=setTimeout(fallback,4500);
+    }
     iceTimer=setTimeout(()=>stop(answered?connectionError:'Room unreachable. Check the code and keep the host tab open.'),22000);
   }
   function start() {

@@ -1,8 +1,8 @@
-import {walls,overlaps,flat,clear,sites,siteAt,angle,clamp,interval} from '../shared/arena.js?v=cf631f0238fa';
-import {eye,speed} from '../shared/movement.js?v=cf631f0238fa';
-import {equipped,catalog} from '../shared/equipment.js?v=cf631f0238fa';
-import {neutral} from '../shared/input.js?v=cf631f0238fa';
-import {purchase} from './rounds.js?v=cf631f0238fa';
+import {walls,overlaps,flat,clear,sites,siteAt,angle,clamp,interval} from '../shared/arena.js?v=ccdcf09ca76a';
+import {eye,speed} from '../shared/movement.js?v=ccdcf09ca76a';
+import {equipped,catalog} from '../shared/equipment.js?v=ccdcf09ca76a';
+import {neutral} from '../shared/input.js?v=ccdcf09ca76a';
+import {purchase} from './rounds.js?v=ccdcf09ca76a';
 
 // Reusable breadth-first distance fields over a one-metre navigation grid.
 let gridWalls;
@@ -64,20 +64,41 @@ function defuser(g) {
   const rank=q=>q.task==='Defuse'?-1:flat(g.bomb,q)+(q.kit?0:2);
   return g.players.filter(q=>q.alive&&q.team===1).sort((a,b)=>rank(a)-rank(b))[0];
 }
-function target(g,p) {
-  const i=p.id%5;
-  if (g.bomb) {
+// Give each teammate a lane before they collapse onto the active objective.
+// Two travel west, one covers mid and two travel east. Only one retrieves a core.
+export function assignment(g,p) {
+  refreshGrid();
+  const seat=p.id%5, b=p.brain;
+  if(g.bomb) {
     if(p===defuser(g)) return g.bomb;
-    // Split up instead of stacking on the planted core.
-    const a=i*1.257+p.team*.628;
-    return {...g.bomb,x:g.bomb.x+Math.sin(a)*4.7,z:g.bomb.z+Math.cos(a)*4.7};
+    const a=seat*1.257+p.team*.628;
+    return nearest({x:g.bomb.x+Math.sin(a)*5.3,z:g.bomb.z+Math.cos(a)*5.3});
   }
   const dropped=g.drops.find(d=>d.held.id==='core');
-  if (dropped&&!p.team) return dropped;
-  const side=p.team?p.id%2:(g.number-1)%2;
-  const s=sites[side];
-  if (!p.team&&p.inv[5]) return {...s,z:s.z+3};
-  return {...s,x:s.x+(i-2)*1.9,z:s.z+(p.team?-2.5:4.5)};
+  if(dropped&&!p.team) {
+    const runner=g.players.filter(q=>q.alive&&!q.team&&q.bot)
+      .sort((a,b)=>flat(a,dropped)-flat(b,dropped))[0];
+    if(p===runner) return dropped;
+  }
+  const carrier=!!p.inv[5];
+  const route=g.number%2?0:4;
+  // The human covers their own lane. Rotate the other four through both flanks.
+  const humanLead=!g.players[p.team*5].bot;
+  const lane=carrier?route:humanLead?[2,0,1,3,4][seat]:(!p.team&&seat===route?0:seat);
+  const west=lane<2, side=west?0:1;
+  const site=sites[side];
+
+  // Use separate edge and interior waypoints even on the same half.
+  if(!b.routed) {
+    const guide=nearest({x:[-18,-5,g.number%2?1:-1,5,18][lane],z:p.team?-14:12});
+    if(flat(p,guide)<1.5||p.travel>22) b.routed=true;
+    else return guide;
+  }
+  if(carrier) return {...site,z:site.z+3};
+  if(lane===2) return nearest({x:g.number%2?-3:3,z:p.team?-6:1});
+  const edge=lane===0||lane===4;
+  const sign=west?-1:1;
+  return nearest({x:site.x+sign*(edge?3.6:-3.6),z:site.z+(p.team?-2:4)+(edge?-1.5:1.5)});
 }
 // A short swept path through an expanded obstacle field trims grid corners
 // without cutting through cover. Recompute this path at most ten times a second.
@@ -151,7 +172,7 @@ function see(g,p,b) {
   }
   if(best) {
     if(best!==b.enemy) {
-      b.react=g.tick+14+Math.floor(vary(p.id,g.tick)*16);
+      b.react=g.tick+20+Math.floor(vary(p.id,g.tick)*18);
       b.change=g.tick;b.cover=null;
     }
     b.seen={x:best.x,z:best.z,y:eye(best).y};
@@ -200,13 +221,13 @@ export function think(g,p) {
   if(b.cover&&p.state==='reload'&&flat(p,b.cover)>.43) {
     walkTo(g,p,c,b.cover,Math.atan2(last.x-p.x,p.z-last.z));return c;
   }
-  if(b.enemy?.alive&&last){
+  if(b.enemy?.alive&&last&&!(p.inv[5]&&flat(p,assignment(g,p))<8)){
     const range=flat(last,p),wobble=now*.067+p.id*11;
     const a=Math.atan2(last.x-p.x,p.z-last.z);
     if(c.action==='reload'&&!b.cover) b.cover=shelter(p,last);
     const body=clear(o,{...last,y:last.y-.36},g.fields);
     const pitch=Math.atan2(last.y-o.y-(body?.36:.03),range);
-    turn(p,b,c,a+Math.sin(wobble)*.041,pitch+Math.cos(wobble*.73)*.031);
+    turn(p,b,c,a+Math.sin(wobble)*.054,pitch+Math.cos(wobble*.73)*.041);
     if(spec.zoom&&!p.zoom&&!c.action) c.action='zoom';
     if(now>=b.change) {
       const k=vary(p.id,now);
@@ -223,14 +244,14 @@ export function think(g,p) {
     if(now>b.react&&Math.abs(angle(a-c.yaw))<.078&&Math.abs(pitch-c.pitch)<.09&&
        now>=(b.nextFire||0)&&p.state!=='reload'&&!p.delay&&speed(p)<3) {
       c.fire=true;
-      b.nextFire=now+Math.max(spec.gap||8,9+Math.round(vary(p.id,now)*12));
+      b.nextFire=now+Math.max(spec.gap||8,11+Math.round(vary(p.id,now)*13));
     }
     return c;
   }
   if(p.zoom) c.action='zoom';
   const urgent=p.inv[5]||g.bomb||g.drops.some(d=>d.held.id==='core');
   const searching=last&&b.memory>now&&!urgent;
-  const goal=searching?last:target(g,p);
+  const goal=searching?last:assignment(g,p);
   if(g.bomb&&p!==defuser(g)&&flat(p,goal)<1.2) {
     turn(p,b,c,Math.atan2(p.x-g.bomb.x,g.bomb.z-p.z)+.7*Math.sin(now*.019+p.id),-.03);
     return c;

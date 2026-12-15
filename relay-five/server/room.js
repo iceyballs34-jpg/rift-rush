@@ -1,14 +1,16 @@
+import {finish} from '../shared/finishes.js?v=ccdcf09ca76a';
 // The same fixed-tick rules as the dedicated server, hosted by one browser.
 // Only sanitized player commands enter the simulation. Joining never respawns a seat.
-import {game,tick,snapshot} from './game.js?v=cf631f0238fa';
-import {names,purchase} from './rounds.js?v=cf631f0238fa';
-import {sanitize,neutral} from '../shared/input.js?v=cf631f0238fa';
+import {game,tick,snapshot} from './game.js?v=ccdcf09ca76a';
+import {names,purchase} from './rounds.js?v=ccdcf09ca76a';
+import {sanitize,neutral} from '../shared/input.js?v=ccdcf09ca76a';
 
-export const VERSION=4;
+export const VERSION=5;
 export class Room {
   seats=new Map();
   started=false;
-  constructor(arena,duel=false) {
+  constructor(arena,duel=false,onlineOnly=false) {
+    this.onlineOnly=onlineOnly;
     this.g=game(arena,duel);
     this.limit=this.g.players.length;
   }
@@ -23,7 +25,7 @@ export class Room {
     const name=String(join.name||'').replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,14)||'Pilot';
     const duplicate=this.g.players.some(t=>!t.bot&&t.name===name);
     Object.assign(p,{name:duplicate?name.slice(0,11)+'-'+(p.id+1):name,
-      bot:false,skin:join.skin===1?1:0,brain:{},ping:0});
+      bot:false,...finish(join),brain:{},ping:0});
     this.seats.set(key,{p,send,ack:0,lastSeq:0,queue:[],silence:0});
     this.roster();
     if (this.started) this.publish(this.seats.get(key));
@@ -32,7 +34,7 @@ export class Room {
   remove(key) {
     const seat=this.seats.get(key);
     if (!seat) return;
-    if(this.g.duel&&this.started) {
+    if((this.g.duel||this.onlineOnly)&&this.started) {
       // Never replace a duelist with a bot or let a late join inherit the score.
       this.seats.delete(key);
       this.ended=true;
@@ -50,7 +52,7 @@ export class Room {
       s.send({type:'roster',arena:this.g.arena,duel:this.g.duel,players,me:s.p.id});
   }
   start() {
-    if (this.ended||this.started||!this.seats.size||(this.g.duel&&this.seats.size!==2)) return;
+    if (this.ended||this.started||!this.seats.size||((this.g.duel||this.onlineOnly)&&this.seats.size!==this.limit)) return;
     this.started=true;
     for(const seat of this.seats.values()) this.publish(seat);
   }

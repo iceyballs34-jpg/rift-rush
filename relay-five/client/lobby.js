@@ -1,5 +1,6 @@
-import {maps,mapId,sites,walls,useMap} from '../shared/arena.js?v=cf631f0238fa';
-import {yard} from './yard.js?v=cf631f0238fa';
+import {maps,mapId,sites,walls,useMap} from '../shared/arena.js?v=ccdcf09ca76a';
+import {onlineMenu} from './online.js?v=ccdcf09ca76a';
+import {yard} from './yard.js?v=ccdcf09ca76a';
 const el=id=>document.getElementById(id);
 
 // Redraw the actual collision layout, including the two objective locations.
@@ -45,22 +46,25 @@ export function mapSelect(renderer) {
 export function roomMenu({profile,play,onStart,onLeave}) {
   const modal=el('room');
   let room=null,session=0,entered=false;
-  let preference=-1,duel=false;
+  let preference=-1,duel=false,automatic=null,timeout;
+  const status=onlineMenu(info=>connect(info.host,info.mode==='1v1',info));
   const sides=[...document.querySelectorAll('[data-side]')];
   sides.forEach((btn,i)=>btn.onclick=()=>{
     preference=i-1;
     for (const other of sides) other.setAttribute('aria-pressed',String(other===btn));
   });
-  const library=import('./rooms.js?v=cf631f0238fa');
+  const library=import('./rooms.js?v=ccdcf09ca76a');
   async function share(button) {
-    if(!room) return;
+    if(!room||automatic) return;
     const link=(await library).invitation(room.code,duel);
     try {await navigator.clipboard.writeText(link);button.textContent='Copied';}
     catch {button.textContent='Share the code';}
     setTimeout(()=>button.textContent='Copy link',2200);
   }
   function clear() {
-    session++;
+    session++;clearTimeout(timeout);
+    automatic=null;status('idle');
+    el('privacy').hidden=false;
     room?.close();room=null;
     el('roomDetails').hidden=true;
     if(location.hash.startsWith('#room=')) history.replaceState(null,'',location.pathname+location.search);
@@ -76,38 +80,48 @@ export function roomMenu({profile,play,onStart,onLeave}) {
     el('findRoom').hidden=false;el('waiting').hidden=true;
     if(!modal.open) modal.showModal();
   }
-  async function connect(host,one=false) {
+  async function connect(host,one=false,info=null) {
     if (room) return;
-    if(host) duel=one;
+    automatic=info;
+    if(host||info) duel=one;
+    if(!info) status('game');
     const id=++session;
     const {connectRoom,validCode}=await library;
     if(id!==session) return;
-    const code=el('roomCode').value;
-    if(!host&&!validCode(code)) {el('roomError').textContent='Check the 16-character code.';return;}
+    const code=info?.code||el('roomCode').value;
+    if(!host&&!validCode(code)) {status('idle');el('roomError').textContent='Check the 16-character code.';return;}
     if(!modal.open) modal.showModal();
     el('roomError').textContent='';el('roomTitle').textContent=host?(duel?'Your duel':'Your room'):'Joining room';
     el('findRoom').hidden=true;el('waiting').hidden=false;
     el('roomMap').textContent='';el('people').replaceChildren();
-    el('startRoom').hidden=!host;el('invite').hidden=!host;
+    el('startRoom').hidden=!host||!!info;el('invite').hidden=!host||!!info;
+    el('privacy').hidden=!!info;
+    if(info) el('roomTitle').textContent='Online only · '+info.mode;
     el('duelInfo').hidden=!duel;
     el('startRoom').disabled=duel;
     const player={...profile(),duel};
-    if(!host) {player.name=el('guestName').value;player.team=preference;}
+    if(info) {player.name=info.name;player.team=-1;}
+    else if(!host) {player.name=el('guestName').value;player.team=preference;}
     function fail(reason) {
       if(id!==session) return;
       clear();
-      if(host) {modal.close();el('error').textContent=reason;}
+      if(host||info) {modal.close();el('error').textContent=reason;}
       else {open(code);el('guestName').value=player.name;el('roomError').textContent=reason;}
     }
     try {
-      room=connectRoom({host,code,profile:player,fail,
+      if(info) timeout=setTimeout(()=>fail('Match could not fill. Please queue again.'),32000);
+      room=connectRoom({host,code,profile:player,fail,publicGame:!!info,
         status:message=>{el('roomStatus').textContent=message;},
         roster:r=>{
+          if(info&&(!!r.duel)!==duel) return fail('Unexpected room mode.');
           duel=r.duel===true;
           el('duelInfo').hidden=!duel;
           el('roomMap').textContent=maps[r.arena].name+' · '+r.players.length+(duel?' / 2 players':' / 10 players');
           el('startRoom').disabled=duel&&r.players.length!==2;
           el('startRoom').textContent=duel?(r.players.length===2?'Start duel':'Waiting for opponent'):'Start match';
+          if(info&&host&&r.players.length===(duel?2:10)) {
+            queueMicrotask(()=>{if(id===session) room?.start();});
+          }
           if(!host) {
             el('roomTitle').textContent='Room joined';
             el('roomStatus').textContent='Waiting for the host to start…';
@@ -123,16 +137,18 @@ export function roomMenu({profile,play,onStart,onLeave}) {
         },
         match:state=>{
           if(id!==session) return;
+          if(info&&state.room&&(state.board.some(p=>p.bot)||!!state.duel!==duel)) return fail('This queue requires a full human roster.');
           if(state.room) duel=state.duel===true;
           if(!entered) {
-            entered=true;modal.close();
-            onStart(room.send,host);
-            el('roomDetails').hidden=false;
+            entered=true;clearTimeout(timeout);status('game');modal.close();
+            onStart(room.send,host&&!info);
+            el('roomDetails').hidden=!!info;
             el('inGameCode').textContent='Room '+room.code;
           }
           play(state);
         }});
-      el('codeText').textContent=room.code;
+      if(info&&host) info.ready(room.code);
+      el('codeText').textContent=info?'':room.code;
     } catch {fail('Room unavailable. Try again in a WebRTC-enabled browser.');}
   }
   function exit() {clear();modal.close();}
@@ -150,5 +166,6 @@ export function roomMenu({profile,play,onStart,onLeave}) {
     const code=inviteCode();
     if (validCode(code)&&!modal.open) open(code);
   });
+  clear.status=status;
   return clear;
 }

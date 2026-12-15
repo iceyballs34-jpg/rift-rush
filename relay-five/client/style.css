@@ -290,3 +290,112 @@ legend,.options label,footer{font-size:12px}
 
 html:not([data-local]) #duelBadge{display:none}
 #duelBadge{color:var(--hot)}
+
+/* Night Shift navigation and match entry */
+#keyE{font:inherit;letter-spacing:inherit;padding:0;vertical-align:baseline;line-height:inherit;-webkit-text-stroke:inherit;color:inherit}
+#keyE:hover{color:#ffbd95}
+header nav,header nav button,.playChoices,.tabs,.modes,.previewName{display:flex;align-items:center;gap:9px}
+header nav button,#help,.drawer .exit,.tabs button{
+  padding:0 14px;min-height:38px;background:#0c1427db;border:1px solid #c0d6f053;
+  text-transform:uppercase;font:700 12px var(--mono);letter-spacing:1px;justify-content:center
+}
+header nav button:hover,#help:hover,.drawer .exit:hover,.tabs button:hover{border-color:var(--hot);color:#ffb194}
+#openCloset svg,#balance,#stash,#ownerBalance{color:#ffdb87}
+#balance{padding-left:10px;border-left:1px solid #ffda8754}
+#count{gap:8px}
+#count:before{content:"";width:7px;height:7px;border-radius:50%;background:#91a1b1}
+#count.live:before{background:#68ffbe;box-shadow:0 0 9px #60ffbba8}
+#onlineOnly,#count{display:none}
+[data-local] #count,[data-local] #onlineOnly{display:flex}
+.playChoices{align-items:stretch;margin-top:16px}
+.playChoices #deploy,#onlineOnly{
+  height:clamp(46px,7vh,68px);padding:0 8px;margin:0;flex:1;align-items:center;
+  justify-content:center;letter-spacing:1px;font-size:clamp(13px,1.05vw,17px);
+  text-transform:uppercase
+}
+[data-local] #deploy{background:#142035e8;border:1px solid #b2d6ff75;color:white}
+[data-local] #deploy:hover{background:#2b4058}
+#onlineOnly{flex:1.3;gap:10px;background:var(--hot);color:#140f19}
+#onlineOnly:hover,.confirm:not(:disabled):hover{background:#ff9862}
+#onlineOnly span{font-size:1.4em}
+#earned{left:32px;top:calc(var(--map) + 66px);color:#ffdf8f;background:#111529cc;padding:6px 10px}
+.touch #earned{left:10px;top:calc(var(--map) + 38px);font-size:12px}
+.drawer{padding:25px 26px;background:linear-gradient(153deg,#19233b,#0d1625 48%,#111426);border-top:3px solid var(--hot);color:white}
+.drawer .heading{gap:14px;font:900 25px Arial;letter-spacing:-.8px}
+.drawer .exit{min-height:33px;font-size:11px;margin-left:auto}
+.drawer h3{font:700 13px var(--mono);color:var(--ice);text-transform:uppercase;letter-spacing:1.7px;margin:24px 0 11px}
+.drawer p,.drawer label{font-size:14px}
+.drawer .fine,#localSave{font:13px/1.5 Arial;color:#a9b5cc;margin:12px 0 0;letter-spacing:.1px}
+.modes button{flex:1;text-align:left;padding:17px;color:white;background:linear-gradient(105deg,#232f47,#211c3c);border:1px solid #a6bbdc66;font:900 30px Arial}
+.modes span{font:700 13px var(--mono);color:var(--ice)}
+.modes small{display:block;margin-top:15px;font:14px var(--mono)}
+.modes button:not(:disabled):hover,.modes .selected,.tabs [aria-pressed=true],#swatches [aria-pressed=true]{border-color:var(--hot);background:#5c302c;opacity:1}
+#presence{padding:0;margin:0;max-height:28dvh;overflow:auto}
+#presence li{display:flex;justify-content:space-between;font:700 14px var(--mono);border-top:1px solid #cad8ff24;padding:12px 0}
+#presence span{color:#94f1cc}
+.confirm{background:var(--hot);color:#0d121c;font:800 14px Arial;text-transform:uppercase;min-height:46px;width:100%;margin-top:12px}
+.confirm:disabled{background:#2e3b55;color:#e9f0ff;opacity:1}
+#stash,#ownerBalance{font:700 15px var(--mono)}
+#lobby.viewing{visibility:hidden}
+#closet{margin:auto auto auto 5vw;width:min(39vw,490px);max-height:93dvh}
+#closet::backdrop{background:linear-gradient(90deg,#02061696,transparent 60%),linear-gradient(0deg,#05061aab,transparent 60%)}
+#localSave{display:block;text-align:center}
+.tabs>*{flex:1;min-width:0}
+#swatches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0;gap:8px}
+#swatches button{padding:8px;text-align:left;background:#0b1728;border:1px solid #bfcfff38;font:700 14px Arial;letter-spacing:.15px}
+#swatches button:hover{border-color:var(--hot);color:white}
+#swatches small{display:block;color:#e4c987;font:700 11px var(--mono);margin-top:4px}
+#swatches i{float:left;margin:0 10px 0 0;width:36px;height:36px;background:
+  linear-gradient(130deg,transparent 10%,var(--a) 30%,transparent 45%,var(--b) 84%),
+  repeating-linear-gradient(35deg,var(--a) 0 3px,var(--b) 4px 9px)}
+.previewName{justify-content:space-between;min-height:38px}
+#owner input:not([type=checkbox]),.drawer select{
+  background:#0b1525;color:white;border:1px solid #788aa1;padding:9px 12px;font:700 16px var(--mono);border-radius:0
+}
+#owner input[type=password]{display:block;width:100%;margin-top:6px}
+#owner input[type=checkbox]{width:17px;height:17px;vertical-align:middle;margin-right:6px}
+#owner label{margin:10px 0}
+#owner .tabs{margin-top:14px}
+#lockError{color:#ffb390;font-size:14px}
+#grantStatus{color:#94f1cc}
+@media(max-width:890px){
+  #closet{width:43vw;margin-left:3vw;padding:17px}
+  #swatches i{width:17px;margin-right:6px}
+  #swatches button{font-size:13px}
+  header nav button,#help{padding:0 9px;letter-spacing:.45px}
+}
+@media(max-width:730px){
+  #lobby{overflow:auto;gap:12px;padding:18px 4vw}
+  footer{display:none}
+  header .brand{font-size:0;gap:0}
+  header .brand img{width:29px}
+  #closet{width:min(96vw,490px);max-height:62dvh;margin:auto auto 2dvh}
+  #closet::backdrop{background:linear-gradient(0deg,#060814db,transparent 60%)}
+  #swatches i{width:27px}
+  header nav,#openCloset{gap:5px}
+  #balance{padding-left:6px}
+  header nav button,#help{font-size:11px;letter-spacing:0;padding:0 6px}
+  #openCloset svg,#help kbd{display:none}
+  #mapPicker{margin-top:18px}
+  #join{margin-top:16px}
+  .drawer{padding:17px}
+}
+@media(max-width:380px){
+  .brand{display:none}header{justify-content:center}
+  #swatches i{width:14px}
+}
+@media(max-height:560px){
+  .playChoices{margin-top:8px}
+  .playChoices #deploy,#onlineOnly{height:40px}
+  #lobby{overflow:auto}
+  [data-local] #intro h1{font-size:13vh}
+  #closet{max-height:62dvh}
+}
+
+@media(max-width:730px) and (orientation:landscape){
+  #closet{width:45vw;margin:auto auto auto 2vw;max-height:91dvh;padding:12px}
+  #swatches{grid-template-columns:1fr}
+  #closet .tabs button{padding:0 3px}
+  #modelLabel{font-size:14px}
+  #closet .heading{font-size:18px}
+}

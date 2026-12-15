@@ -1,15 +1,16 @@
-import {operator} from './operator.js?v=cf631f0238fa';
-import {emitter,sleeve,glove,sizeOf} from './gear-art.js?v=cf631f0238fa';
-import {maps,mapId} from '../shared/arena.js?v=cf631f0238fa';
-import {Mesh} from './mesh.js?v=cf631f0238fa';
-import {speed} from '../shared/movement.js?v=cf631f0238fa';
-import {catalog,equipped} from '../shared/equipment.js?v=cf631f0238fa';
+import {skins} from './gear-art.js?v=ccdcf09ca76a';
+import {knifeArt} from './knives.js?v=ccdcf09ca76a';
+import {operator} from './operator.js?v=ccdcf09ca76a';
+import {emitter,sleeve,glove,sizeOf} from './gear-art.js?v=ccdcf09ca76a';
+import {maps,mapId} from '../shared/arena.js?v=ccdcf09ca76a';
+import {Mesh} from './mesh.js?v=ccdcf09ca76a';
+import {speed} from '../shared/movement.js?v=ccdcf09ca76a';
+import {catalog,equipped} from '../shared/equipment.js?v=ccdcf09ca76a';
 
 
 const dark='#15212f',metal='#344358',rubber='#0c141e',white='#e6e8e3',mint='#36ffd1';
-const accent=['#ff632f','#42dbf1'];
+const accent=skins;
 const kinds={frag:'#ff963a',smoke:'#a0afbe',flash:'#ffec7c',fire:'#ff5033',core:'#fcac23'};
-const tau=2*Math.PI;
 export function menuCam(t) {
   const [x,y,z,yaw,pitch]=maps[mapId].view;
   return {x,y,z,yaw:yaw+.015*Math.sin(t*.16),pitch,fov:1.17};
@@ -29,23 +30,10 @@ function capsule(m,id) {
   m.tube(0,.095,0,.048,.045,rubber);
   m.box(.045,.098,0,.091,.023,.07,white);
 }
-function blade(m,c) {
-  m.bevel(0,0,0,.065,.24,.067,dark,6,.44);
-  m.bevel(0,.117,0,.115,.026,.07,c,4);
-  for (let i=0;i<5;i++) m.box(0,-.078+i*.035,0,.058,.013,.058,metal);
-  const vertex=(x,y,z)=>m.transform(x,y,z);
-  for (const s of [-1,1]) {
-    const tip=vertex(.04,.48,0),center=vertex(.008,.127,.02*s);
-    for (const k of [-1,1]) {
-      m.face([center,vertex(.045*k,.127,0),vertex(.04*k,.35,0),tip],
-        m.transform(.5*k,0,.85*s,true),k===1?white:c,4);
-    }
-  }
-}
 const viewMesh=new Mesh(),actors=new Mesh();
 export function hand(p,t,kick) {
   if (p.zoom) return null;
-  const m=viewMesh.clear(), id=equipped(p).id, c=accent[p.skin===1?1:0];
+  const m=viewMesh.clear(), id=equipped(p).id, c=accent[p.skin]||accent[0];
   const swing=p.grounded?Math.min(speed(p)*.0017,.009):0;
   const draw=p.state==='draw'?p.ticks/(p.slot===3?21:17):0;
   const look=p.state==='inspect'?Math.sin(Math.PI*p.ticks/92):0;
@@ -57,15 +45,18 @@ export function hand(p,t,kick) {
   const pitch=.045+kick*.145-.48*draw+reload*.81;
   const yaw=-.24-look*1.07, roll=-.04+look*.38-reload*.49;
   if (id==='knife') {
-    m.pose(x,y,z,-.55+look*1.2,pitch,-.44+draw*tau+look*tau-swipe*1.1);
-    blade(m,c);
+    // The blade pivots independently of the palm during a flourish.
+    const inspect=p.state==='inspect'?1-p.ticks/92:0;
+    m.pose(x+.034,y-.005,z-.14,-.34+look*1.03,pitch,-.58+look*.46-swipe*1.1);
+    knifeArt(m,p.blade,c,inspect,draw);
   } else {
     m.pose(x,y,z,yaw,pitch,roll);
     if (p.slot>=4) capsule(m,id);
     else emitter(m,id,c,reload,kick>.65);
   }
-  const grip=m.transform(.018,-.108,.032);
-  m.local(.018,-.108,.032,0,.15,-.15,()=>glove(m,1,c));
+  const palm=p.slot===3?[.015,-.051,.013]:[.018,-.108,.032];
+  const grip=m.transform(...palm);
+  m.local(...palm,0,.15,-.15,()=>glove(m,1,c));
   const support=p.slot===1?[.008-reload*.056,-.097-reload*.242,-sizeOf(id)*.57+reload*.198]:[-.054,-.112,-.014];
   const off=m.transform(...support);
   if(p.slot<3) m.local(...support,0,-.18,-.28,()=>glove(m,-1,c));
@@ -109,6 +100,26 @@ export function scene(s,p,t,traces) {
       }
     }
   }
-  for (const {at,to} of traces) m.line([at.x,at.y-.08,at.z],[to.x,to.y,to.z],.013,'#ffdc8c',3);
+  for (const {at,to,spark} of traces) {
+    if(!spark) m.line([at.x,at.y-.08,at.z],[to.x,to.y,to.z],.013,'#ffdc8c',3);
+    else {
+      const pos=u=>[at.x+(to.x-at.x)*u+Math.sin(u*Math.PI),at.y-.2+(to.y-at.y+.2)*u+Math.sin(u*Math.PI)*1.25,at.z+(to.z-at.z)*u];
+      for(let i=0;i<16;i++) m.line(pos(i/16),pos((i+1)/16),.04,i%2?'#b363ff':'#62faff',3);
+    }
+  }
+  return m;
+}
+
+const preview=new Mesh();
+export function displayItem(t,aspect,kind,i,weapon='arc',compact=false) {
+  const m=preview.clear(),blade=kind==='blade',wave=Math.sin(t*.9);
+  const lens=weapon==='lens'&&!blade;
+  const distance=blade?.83:lens?1.32:1.07;
+  const depth=distance*(compact?1.48:Math.max(1,1.36/aspect));
+  const x=compact?0:Math.min(.68,aspect*.30)*depth;
+  const y=compact?.618*Math.max(.67,.61/aspect)*depth:0;
+  m.pose(x+(blade?-.085:.17),y+(blade?-.04:.04),-depth,blade?wave*.58:-1.29+wave*.43,.15,blade?-1.03:-.10);
+  if(blade) knifeArt(m,i,skins[0],Math.min(1,t%4/1.7),0);
+  else emitter(m,weapon,skins[i],0,false,true,weapon==='pip'?1.56:1.02);
   return m;
 }

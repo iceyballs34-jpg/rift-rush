@@ -1,10 +1,10 @@
-import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=cf631f0238fa';
-import {move,eye} from '../shared/movement.js?v=cf631f0238fa';
-import {act,beam,trace,equip,equipped,catalog} from '../shared/equipment.js?v=cf631f0238fa';
-import {neutral} from '../shared/input.js?v=cf631f0238fa';
-import {advanceRound,player,resetMatch} from './rounds.js?v=cf631f0238fa';
-import {think} from './bots.js?v=cf631f0238fa';
-import {effects,launch,damage} from './effects.js?v=cf631f0238fa';
+import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=ccdcf09ca76a';
+import {move,eye} from '../shared/movement.js?v=ccdcf09ca76a';
+import {act,beam,trace,equip,equipped,catalog} from '../shared/equipment.js?v=ccdcf09ca76a';
+import {neutral} from '../shared/input.js?v=ccdcf09ca76a';
+import {advanceRound,player,resetMatch} from './rounds.js?v=ccdcf09ca76a';
+import {think} from './bots.js?v=ccdcf09ca76a';
+import {effects,launch,damage} from './effects.js?v=ccdcf09ca76a';
 
 export function game(arena,duel=false) {
   useMap(arena,duel);
@@ -48,8 +48,10 @@ function shoot(g,p,c,a) {
   const frame=rewind(g,p,c);
   const targets=frame.filter(t=>t.alive&&t.id!==p.id&&g.players[t.id].alive);
   const o=eye(p), dir=beam(p,a.id,a.index,g.tick*31+p.id);
-  const result=trace(o,dir,a.id,targets,g.fields);
-  g.events.push({type:'shot',by:p.id,id:a.id,at:o,to:result.to});
+  // Only the local solo adapter can supply a practice rules object.
+  const bonus=g.practice?.bonus(g,p,a);
+  const result=bonus?{...bonus,damage:catalog[a.id].damage}:trace(o,dir,a.id,targets,g.fields);
+  g.events.push({type:'shot',by:p.id,id:a.id,at:o,to:result.to,spark:!!result.spark});
   if (result.hit!==null) damage(g,g.players[result.hit],p,a.id,result.damage,result);
 }
 export function tick(g,inputs=new Map()) {
@@ -58,7 +60,8 @@ export function tick(g,inputs=new Map()) {
   for (const p of g.players) {
     if (!p.alive||g.phase==='over') continue;
     if (p.flash>0) p.flash--;
-    const c=p.bot?think(g,p):inputs.get(p.id)||neutral(p);
+    const raw=p.bot?think(g,p):inputs.get(p.id)||neutral(p);
+    const c=g.practice&&playing?g.practice.control(g,p,raw):raw;
     p.yaw=c.yaw; p.pitch=c.pitch;
     if (!playing) {
       act(p,{...c,fire:false,action:c.action==='drop'?'':c.action});
@@ -109,7 +112,7 @@ export function snapshot(g,id,ack) {
   const {tick,phase,left,number,score,bomb,fields,projectiles,winner,reason,star}=g;
   return {arena:g.arena,duel:g.duel,tick,phase,left,number,score,bomb,fields,projectiles,winner,reason,star,
     carrier:carrier?point(carrier):null,ack,me:privateState(me),watch:pov===me?null:privateState(pov),events,radar,
-    players:visible.map(p=>({...pose(p),team:p.team,skin:p.skin,travel:p.travel,state:p.state,ticks:p.ticks,gun:equipped(p).id})),
+    players:visible.map(p=>({...pose(p),team:p.team,skin:p.skin,blade:p.blade??0,travel:p.travel,state:p.state,ticks:p.ticks,gun:equipped(p).id})),
     board:g.players.map(row),feed:g.feed.filter(e=>tick-e.at<330),
     drops:g.drops.filter(d=>(d.held.id==='core'&&!me.team)||clear(eye(pov),{...d,y:d.y+.15}))};
 }
