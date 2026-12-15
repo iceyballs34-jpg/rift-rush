@@ -1,6 +1,7 @@
-import {maps,mapId,sites,walls,useMap} from '../shared/arena.js?v=ccdcf09ca76a';
-import {onlineMenu} from './online.js?v=ccdcf09ca76a';
-import {yard} from './yard.js?v=ccdcf09ca76a';
+import {maps,mapId,sites,walls,useMap} from '../shared/arena.js?v=d3b44fc11456';
+import {describe} from '../shared/party.js?v=d3b44fc11456';
+import {onlineMenu} from './online.js?v=d3b44fc11456';
+import {yard} from './yard.js?v=d3b44fc11456';
 const el=id=>document.getElementById(id);
 
 // Redraw the actual collision layout, including the two objective locations.
@@ -43,27 +44,28 @@ export function mapSelect(renderer) {
   return select;
 }
 
-export function roomMenu({profile,play,onStart,onLeave}) {
+export function roomMenu({profile,play,onStart,onLeave,admin}) {
   const modal=el('room');
   let room=null,session=0,entered=false;
-  let preference=-1,duel=false,automatic=null,timeout;
-  const status=onlineMenu(info=>connect(info.host,info.mode==='1v1',info));
+  let preference=-1,duel=false,automatic=null,timeout,party=false;
+  const status=onlineMenu(info=>connect(info.host,info.mode==='1v1',info),admin.enabled);
   const sides=[...document.querySelectorAll('[data-side]')];
   sides.forEach((btn,i)=>btn.onclick=()=>{
     preference=i-1;
     for (const other of sides) other.setAttribute('aria-pressed',String(other===btn));
   });
-  const library=import('./rooms.js?v=ccdcf09ca76a');
+  const library=import('./rooms.js?v=d3b44fc11456');
   async function share(button) {
     if(!room||automatic) return;
-    const link=(await library).invitation(room.code,duel);
+    const link=(await library).invitation(room.code,duel,party);
     try {await navigator.clipboard.writeText(link);button.textContent='Copied';}
     catch {button.textContent='Share the code';}
     setTimeout(()=>button.textContent='Copy link',2200);
   }
   function clear() {
     session++;clearTimeout(timeout);
-    automatic=null;status('idle');
+    party=false;automatic=null;status('idle');
+    el('partyAdmin').hidden=true;el('ruleBanner').hidden=true;
     el('privacy').hidden=false;
     room?.close();room=null;
     el('roomDetails').hidden=true;
@@ -75,6 +77,9 @@ export function roomMenu({profile,play,onStart,onLeave}) {
     el('roomError').textContent='';
     el('roomCode').value=code;el('guestName').value=profile().name;
     duel=new URLSearchParams(location.hash.slice(1)).get('mode')==='duel';
+    party=new URLSearchParams(location.hash.slice(1)).get('party')==='1';
+    el('ruleBanner').hidden=!party;
+    el('ruleBanner').textContent='Party room · The host can change aim, jumps and visual effects.';
     el('guestSide').hidden=duel;
     el('roomTitle').textContent=duel?'Join 1v1':'Join room';
     el('findRoom').hidden=false;el('waiting').hidden=true;
@@ -83,6 +88,9 @@ export function roomMenu({profile,play,onStart,onLeave}) {
   async function connect(host,one=false,info=null) {
     if (room) return;
     automatic=info;
+    if(info) party=!!info.party;
+    else if(host) party=admin.enabled()&&el('hostParty').checked;
+    el('partyAdmin').hidden=!host||!party||!admin.enabled();
     if(host||info) duel=one;
     if(!info) status('game');
     const id=++session;
@@ -110,10 +118,13 @@ export function roomMenu({profile,play,onStart,onLeave}) {
     }
     try {
       if(info) timeout=setTimeout(()=>fail('Match could not fill. Please queue again.'),32000);
-      room=connectRoom({host,code,profile:player,fail,publicGame:!!info,
+      room=connectRoom({host,code,profile:player,fail,publicGame:!!info,party,settings:admin.effects(),
         status:message=>{el('roomStatus').textContent=message;},
         roster:r=>{
           if(info&&(!!r.duel)!==duel) return fail('Unexpected room mode.');
+          if(info&&!!r.party!==!!info.party) return fail('Unexpected queue rules.');
+          party=!!r.party;el('ruleBanner').hidden=!party;
+          el('ruleBanner').textContent='Party room · '+describe(r.party)+' · The host can change effects.';
           duel=r.duel===true;
           el('duelInfo').hidden=!duel;
           el('roomMap').textContent=maps[r.arena].name+' · '+r.players.length+(duel?' / 2 players':' / 10 players');
@@ -138,10 +149,11 @@ export function roomMenu({profile,play,onStart,onLeave}) {
         match:state=>{
           if(id!==session) return;
           if(info&&state.room&&(state.board.some(p=>p.bot)||!!state.duel!==duel)) return fail('This queue requires a full human roster.');
-          if(state.room) duel=state.duel===true;
+          if(info&&state.room&&!!state.party!==!!info.party) return fail('Unexpected queue rules.');
+          if(state.room){duel=state.duel===true;party=!!state.party;}
           if(!entered) {
             entered=true;clearTimeout(timeout);status('game');modal.close();
-            onStart(room.send,host&&!info);
+            onStart(room.send,host&&!info,host&&party);
             el('roomDetails').hidden=!!info;
             el('inGameCode').textContent='Room '+room.code;
           }
@@ -166,6 +178,8 @@ export function roomMenu({profile,play,onStart,onLeave}) {
     const code=inviteCode();
     if (validCode(code)&&!modal.open) open(code);
   });
+  el('partyAdmin').onclick=()=>admin.open(true,true);
+  clear.configure=settings=>room?.configure(settings);
   clear.status=status;
   return clear;
 }

@@ -1,5 +1,5 @@
-import {passbook,publicEndpoint} from './relay.js?v=ccdcf09ca76a';
-import {validCode} from './codes.js?v=ccdcf09ca76a';
+import {passbook,publicEndpoint} from './relay.js?v=d3b44fc11456';
+import {validCode} from './codes.js?v=d3b44fc11456';
 
 // Each open game has one temporary ID. Only queue state, public keys and
 // expiration data are advertised. An invitation never contains a player's name.
@@ -9,16 +9,21 @@ export function alias(id) {
   for(const c of id) seed=(seed*31+c.charCodeAt(0))>>>0;
   return tags[seed%tags.length]+'-'+(100+Math.floor(seed/17)%900);
 }
-const modes=['1v1','5v5'];
-export const required=mode=>mode==='1v1'?2:10;
+const modes=['1v1','5v5','p1v1','p5v5'];
+export const isQueued=mode=>modes.includes(mode);
+export const required=mode=>mode?.endsWith('1v1')?2:10;
 const validId=id=>typeof id==='string'&&/^B[\w+/]{86}=$/.test(id);
 const byTicket=(a,b)=>a.joined-b.joined||(a.id<b.id?-1:a.id>b.id?1:0);
 export function nextGroup(players,mode) {
   if(!modes.includes(mode)) return [];
   const batch=players.filter(p=>p.mode===mode).sort(byTicket).slice(0,required(mode));
-  return batch.length===required(mode)?batch:[];
+  if(batch.length!==required(mode))return [];
+  // Party queues favor a participant who opened the game panel. Take the
+  // earliest eligible group first, then choose its host deterministically.
+  if(mode.startsWith('p')) batch.sort((a,b)=>Number(!!b.lead)-Number(!!a.lead)||byTicket(a,b));
+  return batch;
 }
-export function directory({draw,match,channel='v5',Socket=WebSocket,now=Date.now}) {
+export function directory({draw,match,channel='v6',Socket=WebSocket,now=Date.now}) {
   const others=new Map();
   let book,me,ws,connected=false,stopped=false,retry,timer,lastSent=0;
   let forming,signature='',stable=0,attempt=0,reading=false,lastReply=0;
@@ -35,10 +40,11 @@ export function directory({draw,match,channel='v5',Socket=WebSocket,now=Date.now
     lastSent=now();
     send({...me,hello});
   }
-  function state(mode) {
+  function state(mode,lead=false) {
     if(!me||stopped) return;
     forming=null;signature='';attempt++;
     me.mode=mode;
+    me.lead=mode.startsWith('p')&&lead===true;
     me.joined=modes.includes(mode)?now():0;
     announce();render();
   }
@@ -48,7 +54,7 @@ export function directory({draw,match,channel='v5',Socket=WebSocket,now=Date.now
     state('link');
     const tag=attempt;
     if(host) forming={packets:[],at:0};
-    match({host,mode,code,name:alias(me.id),ready:async invite=>{
+    match({host,mode:mode.replace(/^p/,''),party:mode.startsWith('p'),code,name:alias(me.id),ready:async invite=>{
       if(tag!==attempt||!host||!forming) return;
       try {
         const packets=await Promise.all(group.slice(1).map(async p=>({
@@ -82,7 +88,7 @@ export function directory({draw,match,channel='v5',Socket=WebSocket,now=Date.now
     if(p.mode==='bye'){others.delete(p.id);render();return;}
     if(![...modes,'link','game','idle'].includes(p.mode)||!Number.isSafeInteger(p.joined)||
         p.joined<0||(!others.has(p.id)&&others.size>=499)) return;
-    others.set(p.id,{id:p.id,mode:p.mode,joined:p.joined,seen:now()});
+    others.set(p.id,{id:p.id,mode:p.mode,lead:p.lead===true,joined:p.joined,seen:now()});
     if(p.hello===true&&now()-lastReply>700){lastReply=now();announce();}
   }
   function step() {

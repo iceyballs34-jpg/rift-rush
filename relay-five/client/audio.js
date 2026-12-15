@@ -1,5 +1,5 @@
-import {distance,clamp} from '../shared/arena.js?v=ccdcf09ca76a';
-let context,bus;
+import {distance,clamp} from '../shared/arena.js?v=d3b44fc11456';
+let context,bus,level=.38;
 export function enableAudio() {
   if (!window.AudioContext) return;
   if (!context) {
@@ -9,8 +9,9 @@ export function enableAudio() {
   context.resume().catch(()=>{});
   volume();
 }
-export function volume() {
-  if (bus) bus.gain.value=document.getElementById('mute').checked?0:.38;
+export function volume(percent) {
+  if(Number.isFinite(percent))level=percent*.005;
+  if (bus) bus.gain.value=document.getElementById('mute').checked?0:level;
 }
 function tone(start,end,life,gain,pan=0,type='sine') {
   if (!context||gain<=0) return;

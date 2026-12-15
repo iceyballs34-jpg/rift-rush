@@ -1,10 +1,10 @@
-import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=ccdcf09ca76a';
-import {move,eye} from '../shared/movement.js?v=ccdcf09ca76a';
-import {act,beam,trace,equip,equipped,catalog} from '../shared/equipment.js?v=ccdcf09ca76a';
-import {neutral} from '../shared/input.js?v=ccdcf09ca76a';
-import {advanceRound,player,resetMatch} from './rounds.js?v=ccdcf09ca76a';
-import {think} from './bots.js?v=ccdcf09ca76a';
-import {effects,launch,damage} from './effects.js?v=ccdcf09ca76a';
+import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=d3b44fc11456';
+import {move,eye} from '../shared/movement.js?v=d3b44fc11456';
+import {act,beam,trace,equip,equipped,catalog} from '../shared/equipment.js?v=d3b44fc11456';
+import {neutral} from '../shared/input.js?v=d3b44fc11456';
+import {advanceRound,player,resetMatch} from './rounds.js?v=d3b44fc11456';
+import {think} from './bots.js?v=d3b44fc11456';
+import {effects,launch,damage} from './effects.js?v=d3b44fc11456';
 
 export function game(arena,duel=false) {
   useMap(arena,duel);
@@ -48,7 +48,7 @@ function shoot(g,p,c,a) {
   const frame=rewind(g,p,c);
   const targets=frame.filter(t=>t.alive&&t.id!==p.id&&g.players[t.id].alive);
   const o=eye(p), dir=beam(p,a.id,a.index,g.tick*31+p.id);
-  // Only the local solo adapter can supply a practice rules object.
+  // Rules are installed by the solo simulation or the host of a Party room.
   const bonus=g.practice?.bonus(g,p,a);
   const result=bonus?{...bonus,damage:catalog[a.id].damage}:trace(o,dir,a.id,targets,g.fields);
   g.events.push({type:'shot',by:p.id,id:a.id,at:o,to:result.to,spark:!!result.spark});

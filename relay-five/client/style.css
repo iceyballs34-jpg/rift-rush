@@ -399,3 +399,60 @@ header nav button:hover,#help:hover,.drawer .exit:hover,.tabs button:hover{borde
   #modelLabel{font-size:14px}
   #closet .heading{font-size:18px}
 }
+
+/* Chroma */
+#prefs,#owner,#closet{scrollbar-color:#657698 #0c1525;scrollbar-width:thin}
+#prefs{width:min(480px,96vw)}
+#prefs .tabs{margin:20px 0}
+#prefs label{margin:12px 0}
+#prefs select,#aimMode{font:700 14px var(--mono);min-width:140px}
+#prefs input[type=checkbox],#owner input[type=checkbox]{accent-color:var(--hot);height:17px;width:17px;vertical-align:middle;margin:0 8px 0 0}
+#prefs input[type=color]{width:42px;height:32px;padding:1px;border:1px solid #e2ebfe85;background:transparent;cursor:pointer}
+#prefs input[type=color]+#sampleAim{margin-left:15px}
+#prefs #restorePrefs{margin:14px 0 0}
+#prefs [data-page=display] label:has(#sampleAim){justify-content:flex-start;gap:20px}
+.drawer label.tune{display:grid;align-items:center;grid-template-columns:minmax(96px,32%) 1fr 52px;gap:9px}
+#owner input[type=range],#prefs input[type=range]{border:0;padding:0;width:100%;margin:0;min-width:0;height:24px;accent-color:var(--hot);cursor:pointer;background:transparent}
+.tune output{font:700 14px var(--mono);text-align:right;color:#fff}
+#sampleAim{position:relative;width:0;height:0;--gap:var(--aim-gap)}
+:is(#sampleAim,#reticle) :is(i,b){position:absolute;left:-1px;top:-1px;width:2px;height:2px;background:var(--aim-color,#91ffbd);filter:drop-shadow(0 1px 1px #111)}
+:is(#sampleAim,#reticle) :is(i,b)::before,:is(#sampleAim,#reticle) :is(i,b)::after{content:"";position:absolute;width:2px;height:var(--aim-size,7px);background:inherit}
+#sampleAim :is(i,b)::before{bottom:var(--gap)}
+#sampleAim :is(i,b)::after{top:var(--gap)}
+#sampleAim b{transform:rotate(90deg)}
+:is(#sampleAim,#reticle).dotOnly :is(i,b)::before,:is(#sampleAim,#reticle).dotOnly :is(i,b)::after{display:none}
+:is(#sampleAim,#reticle).dotOnly i{transform:scale(1.75);border-radius:100%}
+#owner .previewName,#prefs .previewName{display:flex}
+#owner label{cursor:pointer}
+#owner #partyChoice,#partyNote,#ruleBanner{background:#412c4e88;border-left:3px solid #df95ff;color:#f5e1ff;margin:12px 0;padding:10px 12px;font:14px/1.45 Arial}
+#owner #clearEffects{margin:9px 0 0}
+#partyAdmin{border:1px solid #ab8bdd;padding:8px;color:#ebd6ff}
+#partyHUD,#fps{background:#070d20ce;padding:6px 10px;font:700 12px var(--mono);letter-spacing:.25px;pointer-events:none}
+#partyHUD{color:#efcfff;bottom:4%;left:50%;transform:translateX(-50%);max-width:45%;text-align:center;border-bottom:2px solid #dc91ff}
+#fps{top:3px;right:6px;color:#a6ffdc;font-size:10px}
+#unlock .pause{overflow:auto;max-height:93dvh;max-width:96vw}
+#unlock .pause>button{flex-shrink:0}
+#swatches{max-height:clamp(124px,calc(88dvh - 320px),420px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7894aa #071221;padding-right:4px}
+#swatches [aria-pressed=true]{background:linear-gradient(120deg,#623325,#251c2d);box-shadow:inset 2px 0 var(--hot)}
+#swatches .spectrum{background:linear-gradient(135deg,#ff4889,#932df1,#16ccff,#65ffa2,#ffe253,#ff4889)}
+#swatches .stars{background:radial-gradient(circle at 27% 21%,white 9%,transparent 11%),radial-gradient(circle at 67% 74%,white 10%,transparent 12%),#131422;background-size:14px 18px}
+#closet .previewName{justify-content:flex-start}
+#closet select{font:700 13px var(--mono);padding:8px 3px;min-width:66px}
+#tryOn{white-space:nowrap;color:var(--ice);letter-spacing:.3px;min-height:34px}
+#tryOn[aria-pressed=true]{color:#ffd4bc;border-color:var(--hot)}
+#modelLabel{font-size:15px}
+@media(max-width:930px){#modelLabel{font-size:13px}#tryOn{padding:0 5px}#partyHUD{bottom:9%;font-size:10px}#closet .previewName{flex-wrap:wrap}}
+@media(max-width:730px) and (orientation:portrait){
+  #swatches{max-height:clamp(116px,calc(59dvh - 262px),280px)}
+  #closet p{margin:6px 0;font-size:12px}
+  #closet #localSave{margin-top:4px}
+  #closet .confirm{margin-top:8px}
+  #settingsButton{padding:0 5px}
+}
+@media(max-height:540px){
+  #unlock .pause{gap:6px;padding:12px}
+  #closet p,#closet #localSave{display:none}
+  #swatches{max-height:clamp(61px,calc(86dvh - 228px),220px);margin:7px 0}
+  #closet .tabs{margin-top:7px}
+  #closet .confirm{margin-top:6px}
+}

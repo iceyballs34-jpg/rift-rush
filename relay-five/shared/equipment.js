@@ -1,10 +1,11 @@
 // All tuning here is for fictional arena equipment, in game units and ticks.
-import {clamp,direction,along,walls,interval,crossesSmoke} from './arena.js?v=ccdcf09ca76a';
-import {hitboxes,speed,DUCK} from './movement.js?v=ccdcf09ca76a';
+import {clamp,direction,along,walls,interval,crossesSmoke} from './arena.js?v=d3b44fc11456';
+import {hitboxes,speed,DUCK} from './movement.js?v=d3b44fc11456';
 
 function emitter(name,group,price,slot,mag,damage,gap,spread,flux,auto=false) {
   return {name,group,price,slot,mag,damage,gap,spread,flux,auto,reload:slot===2?78:112};
 }
+export const INSPECT_TICKS=156;
 export const catalog={
   pip:emitter('Pip','Pistols',200,2,14,29,10,.004,.4),
   dash:emitter('Dash','Pistols',350,2,22,22,7,.006,.3),
@@ -106,7 +107,7 @@ export function act(p,c) {
   }
   if (p.state==='draw'||p.state==='reload') return;
   const h=equipped(p), id=h.id, spec=catalog[id];
-  if (c.action==='inspect') {p.state='inspect';p.ticks=92;p.zoom=0;}
+  if (c.action==='inspect') {p.state='inspect';p.ticks=INSPECT_TICKS;p.zoom=0;}
   if (c.action==='zoom'&&spec.zoom) p.zoom=(p.zoom+1)%(spec.zoom+1);
   if (c.action==='reload' && h.reserve>0 && h.ammo<spec.mag) {
     p.state='reload'; p.ticks=spec.reload; p.zoom=0; p.burstLeft=0; return;

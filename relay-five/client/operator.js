@@ -1,9 +1,10 @@
-import {knifeArt} from './knives.js?v=ccdcf09ca76a';
-import {Mesh} from './mesh.js?v=ccdcf09ca76a';
-import {speed} from '../shared/movement.js?v=ccdcf09ca76a';
-import {clamp} from '../shared/arena.js?v=ccdcf09ca76a';
-import {catalog} from '../shared/equipment.js?v=ccdcf09ca76a';
-import {emitter,glove,skins} from './gear-art.js?v=ccdcf09ca76a';
+import {knifeArt} from './knives.js?v=d3b44fc11456';
+import {Mesh} from './mesh.js?v=d3b44fc11456';
+import {speed} from '../shared/movement.js?v=d3b44fc11456';
+import {clamp} from '../shared/arena.js?v=d3b44fc11456';
+import {knives} from '../shared/finishes.js?v=d3b44fc11456';
+import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=d3b44fc11456';
+import {emitter,glove,skins} from './gear-art.js?v=d3b44fc11456';
 
 const dark='#121c29',cloth='#253244',plate='#485b73',edge='#728499',black='#080f19';
 const trim=['#ff6125','#13c6e7'], glow=['#ffd780','#93ffff'];
@@ -128,22 +129,25 @@ export function operator(m,p,t,show=false,detail=false) {
   });
   const headY=p.height-.17+breath+bob*.5;
   m.local(-roll*.59,headY,-.046-forward*.067,show?-.32+.075*Math.sin(t*.63):0,p.pitch*.79-(show?.18:.048),roll,()=>{
-    m.stamp(asset('helmet'+side+detail,a=>helmet(a,side,detail)),p.bubble?1.75:1);
+    m.stamp(asset('helmet'+side+detail,a=>helmet(a,side,detail)),p.bubble?clamp(Number(p.bubble)||1,1,2.25):1);
   });
   const id=p.gun||'pip',spec=catalog[id]||catalog.pip;
   const reloading=p.state==='reload'?Math.sin(Math.PI*p.ticks/(spec.reload||112)):0;
-  const aim=show?-1.16:-.135,vertical=show?.23+breath*1.6:clamp(p.pitch,-.85,.85)+reloading*.54;
+  const inspect=p.state==='inspect'?Math.min(1,Math.max(0,1-p.ticks/INSPECT_TICKS)):0;
+  const lift=Math.sin(Math.PI*inspect);
+  const cuff=id==='knife'?(knives[p.blade]||knives[0])[1]:skins[p.skin]||c;
+  const aim=show?-1.16:-.135-.84*lift,vertical=show?.23+breath*1.6:clamp(p.pitch,-.85,.85)+reloading*.54;
   const center=show?[.088,chest-.17,-.379]:[.116,chest-.04+vertical*.28,-.428+Math.abs(vertical)*.056];
   const wrists=[];
-  m.local(...center,aim,vertical,show?-.12:0,()=>{
+  m.local(...center,aim,vertical+.18*lift,show?-.12:lift*.29,()=>{
     if(spec.mag) emitter(m,id,skins[p.skin]||skins[0],reloading,false,detail,.93);
-    else if(id==='knife') knifeArt(m,p.blade,c,0,0);
+    else if(id==='knife') knifeArt(m,p.blade,cuff,inspect,p.state==='draw'?p.ticks/21:0);
     else m.tube(0,0,0,.071,.157,c,'y',10,5);
     for(const k of [-1,1]){
-      const hand=k===1?[.008,-.101,.039]:spec.slot===1?[-.028,-.078,-.197]:[-.043,-.091,-.032];
+      const hand=id==='knife'?(k===1?[.012,-.038,.009]:[-.165,-.116,.096]):k===1?[.008,-.101,.039]:spec.slot===1?[-.028,-.078,-.197]:[-.043,-.091,-.032];
       wrists.push(m.transform(...hand));
       m.local(...hand,0,0,0,()=>{
-        if(detail) glove(m,k,c);
+        if(detail) glove(m,k,cuff,lift*.46);
         else m.bevel(0,0,0,.13,.128,.138,dark,6);
       });
     }
@@ -163,7 +167,7 @@ export function operator(m,p,t,show=false,detail=false) {
     m.limb(a,b,.18,.126,cloth,6);
     m.limb(b,wrist,.148,.094,dark,6);
     m.limb(b,mid,.167,.142,plate,5);
-    m.limb(mid,mid.map((v,k)=>v*.8+wrist[k]*.2),.147,.144,c,4);
+    m.limb(mid,mid.map((v,k)=>v*.8+wrist[k]*.2),.147,.144,cuff,4);
   });
 }
 

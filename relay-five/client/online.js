@@ -1,11 +1,13 @@
-import {alias,directory,required} from './directory.js?v=ccdcf09ca76a';
+import {alias,directory,required,isQueued} from './directory.js?v=d3b44fc11456';
 const el=id=>document.getElementById(id);
-const label={idle:'Lobby',link:'Joining',game:'Playing','1v1':'1v1 queue','5v5':'5v5 queue'};
+const label={idle:'Lobby',link:'Joining',game:'Playing','1v1':'1v1 queue','5v5':'5v5 queue',p1v1:'Party 1v1',p5v5:'Party 5v5'};
 
 // A count reflects active browser sessions, never simulated players.
-export function onlineMenu(match) {
+export function onlineMenu(match,canLead) {
   const modal=el('onlinePanel'),list=el('presence'),buttons=[...modal.querySelectorAll('[data-queue]')];
-  let last='',queued=false,latest;
+  let last='',queued=false,latest,party=false;
+  const tabs=[...modal.querySelectorAll('[data-rules]')];
+  for(const b of tabs) b.onclick=()=>{party=b.dataset.rules==='party';draw(latest);};
   function draw(state) {
     latest=state;
     const {connected,mode,players,id,since}=state;
@@ -14,10 +16,15 @@ export function onlineMenu(match) {
     if(el('count').textContent!==badge) el('count').textContent=badge;
     el('count').classList.toggle('live',connected);
     if(!modal.open) return;
-    const waiting=mode==='1v1'||mode==='5v5';
+    const waiting=isQueued(mode);
+    for(const b of tabs){
+      b.disabled=waiting;
+      b.setAttribute('aria-pressed',String((b.dataset.rules==='party')===party));
+    }
+    el('partyNote').hidden=!party;
     const count=m=>players.filter(p=>p.mode===m).length;
     for(const b of buttons){
-      const m=b.dataset.queue;
+      const m=(party?'p':'')+b.dataset.queue;
       b.disabled=!connected||waiting;
       b.classList.toggle('selected',m===mode);
       b.querySelector('small').textContent=count(m)+' / '+required(m)+' waiting';
@@ -25,7 +32,7 @@ export function onlineMenu(match) {
     el('cancelQueue').hidden=!waiting;
     const seconds=Math.max(0,Math.floor((Date.now()-since)/1000));
     el('queueState').textContent=!connected?'Connecting to the lobby…':waiting?
-      'Searching for '+mode+' · '+count(mode)+' / '+required(mode)+' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):
+      'Searching for '+label[mode]+' · '+count(mode)+' / '+required(mode)+' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):
       'Select a queue to play with real people.';
     el('population').textContent=connected?'Online now · '+n:'Reconnecting';
     const fingerprint=players.map(p=>p.id+p.mode).join('');
@@ -37,7 +44,7 @@ export function onlineMenu(match) {
       status.textContent=label[p.mode];row.append(status);return row;
     }));
   }
-  const dir=directory({draw,channel:location.hostname.endsWith('.github.io')?'v5':'test-v5',
+  const dir=directory({draw,channel:location.hostname.endsWith('.github.io')?'v6':'test-v6',
     match:info=>{
       if(!queued||!modal.open) {dir.state('idle');return;}
       queued=false;modal.close();match(info);
@@ -48,7 +55,7 @@ export function onlineMenu(match) {
   function cancel(){if(queued){queued=false;dir.state('idle');}}
   modal.onclose=cancel;
   el('cancelQueue').onclick=cancel;
-  for(const b of buttons) b.onclick=()=>{queued=true;dir.state(b.dataset.queue);};
+  for(const b of buttons) b.onclick=()=>{queued=true;dir.state((party?'p':'')+b.dataset.queue,party&&canLead());};
   window.addEventListener('pagehide',()=>dir.close());
   window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});
   return mode=>dir.state(mode);

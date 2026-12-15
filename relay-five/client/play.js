@@ -1,23 +1,25 @@
-import {collection} from './collection.js?v=ccdcf09ca76a';
-import {showcase} from './operator.js?v=ccdcf09ca76a';
-import {mapId,angle,clamp,DT} from '../shared/arena.js?v=ccdcf09ca76a';
-import {eye} from '../shared/movement.js?v=ccdcf09ca76a';
-import {neutral} from '../shared/input.js?v=ccdcf09ca76a';
-import {graphics} from './gl.js?v=ccdcf09ca76a';
-import {yard} from './yard.js?v=ccdcf09ca76a';
-import {menuCam,scene,hand} from './models.js?v=ccdcf09ca76a';
-import {Prediction} from './prediction.js?v=ccdcf09ca76a';
-import {el,shop,board,update} from './hud.js?v=ccdcf09ca76a';
-import {enableAudio,play,volume} from './audio.js?v=ccdcf09ca76a';
+import {preferences} from './preferences.js?v=d3b44fc11456';
+import {describe} from '../shared/party.js?v=d3b44fc11456';
+import {collection} from './collection.js?v=d3b44fc11456';
+import {showcase} from './operator.js?v=d3b44fc11456';
+import {mapId,angle,clamp,DT} from '../shared/arena.js?v=d3b44fc11456';
+import {eye} from '../shared/movement.js?v=d3b44fc11456';
+import {neutral} from '../shared/input.js?v=d3b44fc11456';
+import {graphics} from './gl.js?v=d3b44fc11456';
+import {yard} from './yard.js?v=d3b44fc11456';
+import {menuCam,scene,hand} from './models.js?v=d3b44fc11456';
+import {Prediction} from './prediction.js?v=d3b44fc11456';
+import {el,shop,board,update} from './hud.js?v=d3b44fc11456';
+import {enableAudio,play,volume} from './audio.js?v=d3b44fc11456';
 
-import {roomMenu,mapSelect} from './lobby.js?v=ccdcf09ca76a';
-import {bindTouch} from './touch.js?v=ccdcf09ca76a';
+import {roomMenu,mapSelect} from './lobby.js?v=d3b44fc11456';
+import {bindTouch} from './touch.js?v=d3b44fc11456';
 
 const browserMode=document.documentElement.dataset.local==='true';
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1025;
 document.documentElement.classList.toggle('touch',touch);
 el('pad').hidden=!touch;
-const practiceModule=browserMode?import('./local.js?v=ccdcf09ca76a'):null;
+const practiceModule=browserMode?import('./local.js?v=d3b44fc11456'):null;
 let selectMap,closeRoom,online=false;
 let localSend=null,team=0,paused=false,dragLook=false;
 document.querySelectorAll('[data-team]').forEach(button=>button.onclick=()=>{
@@ -42,12 +44,25 @@ if (touch) {
 el('keys').innerHTML=tips.map(([name,key])=>'<span>'+name+'</span><kbd>'+key+'</kbd>').join('');
 el('help').onclick=el('options').onclick=()=>el('guide').showModal();
 el('back').onclick=()=>el('guide').close();
-el('mute').onchange=volume;
-const inventory=collection(),bag=inventory.bag;
+
+let partyHost=false;
+const inventory=collection({
+  state:()=>({editable:partyHost||(browserMode&&!online)}),
+  apply:settings=>{
+    if(partyHost||!connected()) closeRoom?.configure(settings);
+    else if(browserMode&&!online) localSend?.({type:'partySettings',settings});
+  }
+}),bag=inventory.bag;
 let earnedTimer;
 let socket,net,render,shot=false,fireTap=false,slot=0,action='',yaw=0,pitch=0;
 let arrived=0,last=0,step=0,view=0,uiTime=0,menuTime=0,shopCash=-1;
 const fx={kick:0,hit:0,hurt:0,traces:[],sounds:[],notice:'',noticeUntil:0};
+const settings=preferences(cfg=>{
+  volume(cfg.volume);
+  render?.daylight(!cfg.nightSky);
+  fx.settings=cfg;
+});
+let frames=0,measuredAt=0;
 const connected=()=>!!net?.state;
 const locked=()=>!paused&&(touch||dragLook||document.pointerLockElement===canvas);
 const active=()=>connected()&&locked()&&el('shop').hidden;
@@ -61,9 +76,9 @@ function pause() {
 }
 function look(dx,dy,scale=1) {
   if (!active()||!net.local.alive) return;
-  const k=[.00205,.00094,.00045][net.local.zoom]*scale;
+  const k=[.00205,.00094,.00045][net.local.zoom]*scale*settings.sensitivity/100*(net.local.zoom?settings.scoped/100:1);
   yaw=angle(yaw+dx*k);
-  pitch=clamp(pitch-dy*k,-1.48,1.48);
+  pitch=clamp(pitch-dy*k*(settings.invert?-1:1),-1.48,1.48);
 }
 const resetPad=bindTouch(el('hud'),{
   active, pause, look:(x,y)=>look(x,y,2.7),
@@ -128,9 +143,9 @@ window.addEventListener('keydown',e=>{
     if (code==='KeyH'&&document.activeElement!==el('name')&&!el('guide').open) el('guide').showModal();
     return;
   }
-  if (el('guide').open) return;
+  if (document.querySelector('dialog[open]')) return;
   if (code==='Enter'&&browserMode&&!online&&active()) {send({type:'ready'});return;}
-  if (code==='Escape'&&(touch||dragLook)&&el('shop').hidden) {pause();return;}
+  if (code==='Escape'&&el('shop').hidden) {pause();return;}
   if (code==='KeyB'&&!e.repeat&&(active()||!el('shop').hidden)) {toggleShop();return;}
   if (code==='Escape'&&!el('shop').hidden) {toggleShop();return;}
   if (!active()) return;
@@ -170,7 +185,13 @@ function receive(msg) {
     el('earned').hidden=false;
     clearTimeout(earnedTimer);earnedTimer=setTimeout(()=>el('earned').hidden=true,1950);
   }
-  if(msg.autoView&&!online&&browserMode) {yaw=msg.me.yaw;pitch=msg.me.pitch;}
+  el('matchAdmin').hidden=!inventory.enabled();
+  el('partyHUD').hidden=!msg.party;
+  if(msg.party) {
+    const caption='PARTY  /  '+describe(msg.party);
+    if(el('partyHUD').textContent!==caption) el('partyHUD').textContent=caption;
+  }
+  if(msg.autoView&&browserMode&&(!online||partyHost)) {yaw=msg.me.yaw;pitch=msg.me.pitch;}
   arrived=performance.now();
   if (net.accept(msg)) {
     clearInput();yaw=msg.me.yaw;pitch=msg.me.pitch;view=msg.tick;
@@ -249,16 +270,21 @@ function frame(now) {
   const elapsed=Math.min(.1,(now-last)/1000);last=now;
   if (!connected()) {
     // Behind modal lists the 3D scene can rest while lobby heartbeats continue.
-    const covered=el('onlinePanel').open||el('room').open||el('owner').open||el('guide').open;
+    const covered=el('onlinePanel').open||el('room').open||el('owner').open||el('guide').open||el('prefs').open;
     if ((!covered&&now-menuTime>50)||!menuTime) {
       const t=now/1000;
-      const preview=inventory.preview(t);
-      render(menuCam(t),null,preview||(innerWidth>730?showcase(t,team,bag.selected('skin'),innerWidth/innerHeight):null));
+      const preview=inventory.preview(t,settings);
+      render(menuCam(t),null,preview||(innerWidth>730?showcase(t,team,bag.selected('skin'),innerWidth/innerHeight):null),settings);
       menuTime=now;
     }
     return;
   }
   if (browserMode&&!online&&((!locked()&&el('shop').hidden)||document.hidden)) return;
+  frames++;
+  if(now-measuredAt>=500){
+    if(settings.fps) el('fps').textContent=Math.round(frames*1000/(now-measuredAt))+' FPS';
+    frames=0;measuredAt=now;
+  }
   step+=elapsed;
   while (step>=DT) {input();step-=DT;}
   const s=net.sample(Math.max(0,now-arrived));view=s.view;
@@ -266,19 +292,20 @@ function frame(now) {
   fx.kick*=Math.exp(-elapsed*13);
   fx.sounds=fx.sounds.filter(e=>now-e.time<650);
   fx.traces=fx.traces.filter(e=>now-e.time<(e.spark?320:80));
-  const cam={...eye(p),yaw:s.watch?p.yaw:yaw,pitch:(s.watch?p.pitch:pitch)+fx.kick*.019,
-    fov:[1.31,.58,.255][p.zoom]};
-  render(cam,scene(s,p,now/1000,fx.traces),p.alive?hand(p,now/1000,fx.kick):null);
+  const cam={...eye(p),yaw:s.watch?p.yaw:yaw,pitch:(s.watch?p.pitch:pitch)+fx.kick*.019*settings.motion/100,
+    fov:[settings.fov*Math.PI/180,.58,.255][p.zoom]};
+  render(cam,scene(s,p,now/1000,fx.traces),p.alive?hand(p,now/1000,fx.kick,settings,step/DT):null,settings);
   if (now-uiTime>30) {update(s,p,fx,now);uiTime=now;}
 }
 try {
   render=graphics(canvas,yard());
   selectMap=mapSelect(render);
-  el('nightSky').onchange=()=>render.daylight(!el('nightSky').checked);
+  render.daylight(!settings.nightSky);
   if(browserMode) closeRoom=roomMenu({
     profile:()=>({name:el('name').value,team,...bag.loadout(),arena:mapId}),
-    play:receive,
-    onStart(sendRoom,host) {
+    play:receive,admin:inventory,
+    onStart(sendRoom,host,manage) {
+      partyHost=manage;
       online=true;net=new Prediction();localSend=sendRoom;step=0;
       el('error').textContent='';
       if(host) {
@@ -290,6 +317,8 @@ try {
       }
     },
     onLeave() {
+      partyHost=false;
+      for(const id of ['owner','prefs','guide']) el(id)?.close();
       selectMap(mapId,false);
       net=null;localSend=null;online=false;paused=false;
       clearInput();document.exitPointerLock?.();

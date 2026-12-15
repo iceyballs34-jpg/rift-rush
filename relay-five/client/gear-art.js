@@ -1,6 +1,6 @@
-import {wraps} from '../shared/finishes.js?v=ccdcf09ca76a';
-import {Mesh} from './mesh.js?v=ccdcf09ca76a';
-import {catalog} from '../shared/equipment.js?v=ccdcf09ca76a';
+import {wraps} from '../shared/finishes.js?v=d3b44fc11456';
+import {Mesh} from './mesh.js?v=d3b44fc11456';
+import {catalog} from '../shared/equipment.js?v=d3b44fc11456';
 
 // Art dimensions for the fictional equipment. The same mesh is used for the
 // first person view, the opponent's hands, the lobby and dropped pickups.
@@ -147,22 +147,56 @@ export function emitter(m,id,c,reload=0,flash=false,detail=true,scale=1) {
   }
 }
 
+// Convert the accent panels back into the glove's local frame. The material
+// shader can use the same pattern coordinates as the selected wrap without
+// sliding over the knuckles while the hand turns.
+function coatTrim(m,first,c){
+  const index=skins.indexOf(c);
+  if(index<2) return;
+  const v=m.data,[x,y,z]=m.base,r=m.m;
+  for(let j=first;j<v.length;j+=10){
+    if(v[j+9]!==4)continue;
+    const a=v[j]-x,b=v[j+1]-y,d=v[j+2]-z;
+    const u=a*r[0]+b*r[1]+d*r[2],w=a*r[3]+b*r[4]+d*r[5];
+    v[j+6]=a*r[6]+b*r[7]+d*r[8]+u*.37;
+    v[j+7]=w+u*.71;v[j+8]=u;v[j+9]=8+index;
+  }
+}
 // Segmented knuckles, palm pads, flexible cuffs and tapered jacket sleeves.
-export function glove(m,side,c) {
+export function glove(m,side,c,flex=0) {
+  const first=m.count;
   m.bevel(0,0,0,.119,.103,.115,dark,6,.43);
   m.bevel(side*.044,-.004,.005,.045,.079,.092,graphite,5,.46);
   for(let i=0;i<4;i++){
     const z=.04-i*.026;
-    m.bevel(-side*.02,.017,z,.076,.086-i*.005,.027,i===0?graphite:dark,6,.54);
-    m.box(-side*.039,.045,z,.037,.016,.017,graphite,5);
+    const bend=flex*(i===0?.19:.36+.08*i);
+    m.local(-side*.034,.007,z,0,0,side*bend,()=>{
+      m.bevel(0,.008,0,.052,.081-i*.005,.027,i===0?graphite:dark,6,.54);
+      m.bevel(-side*.024,.022,0,.014,.031,.022,c,4);
+      m.box(0,-.009,0,.054,.005,.026,ink,6);
+      m.local(.013*side,.041,0,0,0,-side*(.37+bend),()=>{
+        m.bevel(0,0,0,.051,.022,.025,graphite,6);
+        m.box(.019*side,.009,0,.016,.005,.02,c,4);
+      });
+    });
   }
-  m.limb([side*.046,.018,.04],[side*.02,.066,-.037],.042,.035,dark,6);
-  m.box(side*.067,.006,0,.003,.012,.06,c,4);
+  m.limb([side*.046,.018,.04],[side*.02,.066+flex*.012,-.037],.042,.035,dark,6);
+  for(let i=0;i<3;i++)m.local(side*.067,.006,.024-i*.024,0,.36,0,()=>m.box(0,0,0,.005,.038,.01,c,4));
+  coatTrim(m,first,c);
 }
 export function sleeve(m,a,b,c) {
   m.limb(a,b,.097,.168,graphite,6);
   const at=t=>a.map((v,i)=>v+t*(b[i]-v));
   m.limb(at(.09),at(.35),.128,.147,ink,6);
-  m.limb(at(.22),at(.25),.148,.149,c,4);
+  // Sample the same wrap on the wide bracer in wrist-relative coordinates.
+  const [x,y,z]=b.map((v,i)=>v-a[i]),length=Math.hypot(x,y,z);
+  m.local(...a,Math.atan2(x,-z),Math.asin(y/length),0,()=>{
+    const first=m.count;
+    m.limb([0,0,-.17*length],[0,0,-.29*length],.144,.15,c,4);
+    coatTrim(m,first,c);
+  });
+  m.limb(at(.21),at(.25),.15,.152,graphite,5);
+  m.limb(at(.34),at(.42),.154,.16,dark,5);
   m.limb(at(.52),at(.75),.165,.172,dark,5);
+  m.limb(at(.62),at(.643),.172,.174,c,4);
 }

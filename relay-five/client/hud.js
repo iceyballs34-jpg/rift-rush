@@ -1,7 +1,7 @@
-import {knives} from '../shared/finishes.js?v=ccdcf09ca76a';
-import {maps,sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js?v=ccdcf09ca76a';
-import {eye} from '../shared/movement.js?v=ccdcf09ca76a';
-import {catalog,equipped,scatter} from '../shared/equipment.js?v=ccdcf09ca76a';
+import {knives} from '../shared/finishes.js?v=d3b44fc11456';
+import {maps,sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js?v=d3b44fc11456';
+import {eye} from '../shared/movement.js?v=d3b44fc11456';
+import {catalog,equipped,scatter} from '../shared/equipment.js?v=d3b44fc11456';
 
 export const el=id=>document.getElementById(id);
 const html=(id,v)=>{if (el(id).innerHTML!==v) el(id).innerHTML=v;};
@@ -138,7 +138,7 @@ export function update(s,p,fx,now) {
   html('message',msg);el('prompt').textContent=hint;
   el('progress').hidden=!p.work;
   el('progress').firstChild.style.width=(100*p.work/(p.required||1))+'%';
-  el('reticle').style.setProperty('--gap',Math.round(4+scatter(p)*145+fx.kick*5)+'px');
+  el('reticle').style.setProperty('--gap',Math.round(fx.settings.gap+(fx.settings.dynamic?scatter(p)*145+fx.kick*5:0))+'px');
   el('scope').hidden=!p.zoom;el('reticle').hidden=!!p.zoom||!p.alive;
   el('whiteout').style.background=el('gentle').checked?'#8e949a':'#fff';
   el('whiteout').style.opacity=clamp(p.flash/55,0,1);

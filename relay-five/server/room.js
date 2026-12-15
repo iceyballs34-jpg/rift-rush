@@ -1,15 +1,17 @@
-import {finish} from '../shared/finishes.js?v=ccdcf09ca76a';
+import {partyRules} from '../shared/party.js?v=d3b44fc11456';
+import {finish} from '../shared/finishes.js?v=d3b44fc11456';
 // The same fixed-tick rules as the dedicated server, hosted by one browser.
 // Only sanitized player commands enter the simulation. Joining never respawns a seat.
-import {game,tick,snapshot} from './game.js?v=ccdcf09ca76a';
-import {names,purchase} from './rounds.js?v=ccdcf09ca76a';
-import {sanitize,neutral} from '../shared/input.js?v=ccdcf09ca76a';
+import {game,tick,snapshot} from './game.js?v=d3b44fc11456';
+import {names,purchase} from './rounds.js?v=d3b44fc11456';
+import {sanitize,neutral} from '../shared/input.js?v=d3b44fc11456';
 
-export const VERSION=5;
+export const VERSION=6;
 export class Room {
   seats=new Map();
   started=false;
-  constructor(arena,duel=false,onlineOnly=false) {
+  constructor(arena,duel=false,onlineOnly=false,party=false) {
+    this.party=party===true;
     this.onlineOnly=onlineOnly;
     this.g=game(arena,duel);
     this.limit=this.g.players.length;
@@ -27,8 +29,18 @@ export class Room {
     Object.assign(p,{name:duplicate?name.slice(0,11)+'-'+(p.id+1):name,
       bot:false,...finish(join),brain:{},ping:0});
     this.seats.set(key,{p,send,ack:0,lastSeq:0,queue:[],silence:0});
-    this.roster();
+    if(key==='host'&&this.party) this.configure({});
+    else this.roster();
     if (this.started) this.publish(this.seats.get(key));
+    return true;
+  }
+  // This method lives on the host object. The message handler never dispatches here.
+  configure(settings) {
+    const host=this.seats.get('host');
+    if(!host||!this.party||this.ended) return false;
+    if(this.g.practice) this.g.practice.configure(settings);
+    else this.g.practice=partyRules(host.p,settings);
+    this.roster();
     return true;
   }
   remove(key) {
@@ -49,7 +61,7 @@ export class Room {
     if (this.started) return;
     const players=this.g.players.filter(p=>!p.bot).map(({id,name,team})=>({id,name,team}));
     for (const s of this.seats.values())
-      s.send({type:'roster',arena:this.g.arena,duel:this.g.duel,players,me:s.p.id});
+      s.send({type:'roster',arena:this.g.arena,duel:this.g.duel,players,me:s.p.id,party:this.g.practice?.settings||null});
   }
   start() {
     if (this.ended||this.started||!this.seats.size||((this.g.duel||this.onlineOnly)&&this.seats.size!==this.limit)) return;
@@ -76,7 +88,7 @@ export class Room {
     // Detach mutable inventory arrays even on the host's loopback connection.
     const state=snapshot(this.g,s.p.id,s.ack);
     state.room=true;
-    s.send(structuredClone(state));
+    s.send(structuredClone(this.g.practice?this.g.practice.decorate(state):state));
   }
   step() {
     if (!this.started||this.ended) return;

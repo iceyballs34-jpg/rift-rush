@@ -1,4 +1,4 @@
-import {walls} from '../shared/arena.js?v=ccdcf09ca76a';
+import {walls} from '../shared/arena.js?v=d3b44fc11456';
 // One directional depth map, simple procedural materials, atmospheric sky and fog.
 const textureNoise=`
 float hash(vec2 p){
@@ -43,6 +43,7 @@ uniform vec3 eye;
 uniform highp int pass;
 uniform float theme,daylight;
 uniform highp sampler2DShadow shadows;
+uniform float clock,flourish,energy;
 out vec4 col;
 ${projection}
 ${textureNoise}
@@ -61,8 +62,9 @@ void main(){
   vec3 dir=normalize((pass==2?vec3(0.):eye)-p);
   float exposure=pass==2?1.:shade();
   float key=max(0.,dot(light,n))*exposure;
+  float rim=1.-clamp(abs(dot(n,dir)),0.,1.);
   vec3 base=tint;
-  if(material>=10. && material<=15.) {
+  if(material>=10. && material<=23.) {
     vec2 uv=tint.xy*18.;
     float wave=sin(1.8*uv.x+1.3*uv.y+1.4*sin(2.4*uv.y));
     float marble=noise2(uv*.8)+.33*noise2(uv*3.3);
@@ -82,13 +84,57 @@ void main(){
       base+=vec3(.37,.54,.65)*step(.91,fract(uv.x+uv.y));
     } else if(material==14.) {
       base=mix(vec3(.14,.32,.63),vec3(.87,1.,1.),step(.36,hash(floor(uv*1.4))));
-    } else {
+    } else if(material==15.) {
       base=mix(vec3(.67,.25,.02),vec3(1.,.84,.32),.5+wave*.48);
       base+=vec3(.36,.26,.13)*step(.83,marble);
+    } else if(material==16.) {
+      float a=uv.x*.85+wave+3.8*rim+clock*.51;
+      base=.52+.48*cos(a+vec3(.2,2.35,4.3));
+      base+=vec3(.34)*smoothstep(.78,.93,sin(uv.y*15.+uv.x*4.));
+    } else if(material==17.) {
+      vec2 q=uv*vec2(4.,6.);
+      float scan=hash(floor(q+vec2(floor(clock*2.1)*.04,0.)));
+      base=mix(vec3(.051,.105,.069),vec3(.61,1.,.14),step(.76,scan));
+      base*=.67+.33*step(.12,fract(q.y));
+      base+=.26*vec3(.4,.92,.08)*step(.92,fract(q.x*.32-clock*.24));
+    } else if(material==18.) {
+      vec2 q=fract(uv*.38)-.5;
+      float moon=1.-smoothstep(.24,.25,length(q));
+      float shade=step(.205,length(q-vec2(.091,.05)));
+      base=mix(vec3(.11,.012,.054),vec3(.82,.012,.12),marble*.82);
+      base+=vec3(.86,.36,.26)*moon*shade;
+      base+=vec3(.42,.02,.07)*smoothstep(.88,1.,wave);
+    } else if(material==19.) {
+      float crack=abs(fract(uv.x*.72+marble+uv.y)-.5);
+      base=mix(vec3(.008,.028,.084),vec3(.068,.31,.49),marble);
+      base+=(1.-smoothstep(.01,.038,crack))*vec3(.39,.81,1.);
+      base+=pow(rim,3.)*vec3(.13,.45,.52);
+    } else if(material==20.) {
+      float bolt=abs(fract(uv.y*.73+.34*uv.x+marble*.95)-.5);
+      base=mix(vec3(.17,.013,.41),vec3(.57,.17,.91),marble);
+      base+=vec3(.61,.66,1.)*exp(-21.*bolt)*(.91+.27*sin(clock*3.+uv.x));
+    } else if(material==21.) {
+      vec2 q=uv*1.78;
+      q.x+=.5*mod(floor(q.y),2.);
+      q=fract(q)-.5;
+      float star=pow(abs(q.x),.57)+pow(abs(q.y),.57);
+      base=mix(vec3(.046,.036,.076),vec3(1.,.97,.84),1.-smoothstep(.47,.52,star));
+      base+=vec3(.19,.1,.2)*marble*marble;
+    } else if(material==22.) {
+      vec2 r=vec2(1.,1.732);
+      vec2 q=uv*1.7;
+      vec2 a=mod(q,r)-r*.5,b=mod(q+r*.5,r)-r*.5;
+      vec2 h=abs(dot(a,a)<dot(b,b)?a:b);
+      float border=max(h.x,dot(h,vec2(.5,.866)));
+      base=mix(vec3(.22,.05,.01),vec3(1.,.62,.006),marble);
+      base*=1.-.89*smoothstep(.405,.45,border);
+    } else {
+      float ripple=.5+.5*sin(uv.y*5.+wave*3.+clock*.95+uv.x);
+      base=mix(vec3(.021,.14,.78),vec3(.015,1.,.76),ripple);
+      base+=vec3(.42,.91,.85)*pow(ripple,13.);
     }
   }
   vec2 tile=abs(n.y)>.5?p.xz:vec2(dot(p.xz,vec2(1.)),p.y);
-  float rim=1.-clamp(abs(dot(n,dir)),0.,1.);
   float gloss=max(0.,dot(n,normalize(dir+light)));
   float occlusion=1.;
   if(material==1.||material==2.){
@@ -148,6 +194,13 @@ void main(){
         vec3(.72,.89,1.)*(.4*horizon+glint*.31+.63*pow(gloss,17.)+.18*haze);
   }
   if(material==3.)lit=tint*1.21;
+  // A moving highlight sweeps across coated plates during an inspection.
+  if(pass==2&&flourish>0.&&energy>0.&&(material>=10.||material==4.||material==5.)){
+    float sweep=exp(-34.*abs(p.x+p.y*.44-.91*sin(flourish*8.2-1.2)));
+    float fade=smoothstep(0.,.16,flourish)*(1.-smoothstep(.81,1.,flourish));
+    vec3 rainbow=.63+.37*cos(vec3(0.,2.2,4.2)+clock*2.+p.y*16.);
+    lit+=energy*fade*(sweep*rainbow*.79+rainbow*pow(rim,3.)*.33);
+  }
   if(pass!=2){
     float fog=1.-exp(-.000195*dot(eye-p,eye-p));
     if(theme==1.) lit*=vec3(1.07,.98,.88);
@@ -317,7 +370,7 @@ void main(){col=vec4(1.);}`);
   loadMap(null,0);
   // Reduce pixel load on sustained slow frames. HUD and touch targets stay native.
   let quality=1,last=0,slow=0,fast=0,menuScale=1,menuLast=0;
-  function render(cam,scene,model) {
+  function render(cam,scene,model,settings={}) {
     const now=performance.now(), ms=now-last;
     if (scene&&last) {
       slow=ms>40?slow+1:0;
@@ -333,27 +386,31 @@ void main(){col=vec4(1.);}`);
       else if(delay<85) menuScale=Math.min(1,menuScale+.005);
       menuLast=now;
     } else menuLast=0;
-    const ratio=(scene?quality:menuScale)*Math.min(devicePixelRatio,1.5,1920/innerWidth,1200/innerHeight);
+    const ratio=((settings.quality??100)/100)*(scene?quality:menuScale)*Math.min(devicePixelRatio,1.5,1920/innerWidth,1200/innerHeight);
     const w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);
     if (canvas.width!==w||canvas.height!==h) {canvas.width=w;canvas.height=h;}
     gl.viewport(0,0,w,h);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     const c=Math.cos(cam.yaw),s=Math.sin(cam.yaw),u=Math.cos(cam.pitch),v=Math.sin(cam.pitch);
     const matrix=[c,-s*v,-s*u, 0,u,-v, s,c*v,c*u];
-    function view(pr,fov) {
+    function view(pr,fov,modelPass=false) {
       gl.useProgram(pr);
       const factor=1/Math.tan(fov/2);
-      gl.uniform2f(gl.getUniformLocation(pr,'scale'),factor*h/w,factor);
+      const mirror=modelPass&&model?.left;
+      gl.uniform2f(gl.getUniformLocation(pr,'scale'),(mirror?-1:1)*factor*h/w,factor);
       gl.uniformMatrix3fv(gl.getUniformLocation(pr,'camera'),false,matrix);
     }
 
     gl.enable(gl.DEPTH_TEST); view(world,cam.fov);
     gl.uniform3f(gl.getUniformLocation(world,'eye'),cam.x,cam.y,cam.z);
+    gl.uniform1f(gl.getUniformLocation(world,'clock'),(now/1000)%3600);
+    gl.uniform1f(gl.getUniformLocation(world,'flourish'),model?.progress||0);
+    gl.uniform1f(gl.getUniformLocation(world,'energy'),(settings.intensity??85)/100);
     draw(1);
     if (scene) draw(1,scene);
     view(sky,cam.fov);gl.drawArrays(gl.TRIANGLES,0,3);
     if (model) {
-      gl.clear(gl.DEPTH_BUFFER_BIT);view(world,Math.max(1.18,2*Math.atan(.61*h/w)));draw(2,model);
+      gl.clear(gl.DEPTH_BUFFER_BIT);view(world,Math.max(1.18,2*Math.atan(.61*h/w)),true);draw(2,model);
     }
   };
   render.daylight=day=>{

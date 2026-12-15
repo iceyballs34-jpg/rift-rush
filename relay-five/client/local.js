@@ -1,9 +1,9 @@
-import {finish} from '../shared/finishes.js?v=ccdcf09ca76a';
+import {finish} from '../shared/finishes.js?v=d3b44fc11456';
 // For static web hosting. Use the same authoritative game rules, in this tab.
 // Advance once per fixed client input tick, so backgrounding cannot burn a round.
-import {game,tick,snapshot} from '../server/game.js?v=ccdcf09ca76a';
-import {purchase} from '../server/rounds.js?v=ccdcf09ca76a';
-import {sanitize} from '../shared/input.js?v=ccdcf09ca76a';
+import {game,tick,snapshot} from '../server/game.js?v=d3b44fc11456';
+import {purchase} from '../server/rounds.js?v=d3b44fc11456';
+import {sanitize} from '../shared/input.js?v=d3b44fc11456';
 
 export function practice(join,deliver,solo=null) {
   const g=game(join.arena), id=join.team===1?5:0, p=g.players[id];
@@ -19,6 +19,7 @@ export function practice(join,deliver,solo=null) {
   }
   publish();
   return function dispatch(msg) {
+    if(msg.type==='partySettings') {g.practice?.configure(msg.settings);return;}
     if (msg.type==='buy') {
       if (!purchase(p,msg.id,g.phase)) deliver({notice:'Purchase unavailable'});
       else publish();

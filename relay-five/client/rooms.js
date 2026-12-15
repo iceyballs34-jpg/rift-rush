@@ -1,15 +1,15 @@
-import {validCode,cleanCode} from './codes.js?v=ccdcf09ca76a';
+import {validCode,cleanCode} from './codes.js?v=d3b44fc11456';
 export {validCode};
-import {backup,route} from './relay.js?v=ccdcf09ca76a';
-import {Room,VERSION} from '../server/room.js?v=ccdcf09ca76a';
-import {maps} from '../shared/arena.js?v=ccdcf09ca76a';
-import {catalog} from '../shared/equipment.js?v=ccdcf09ca76a';
+import {backup,route} from './relay.js?v=d3b44fc11456';
+import {Room,VERSION} from '../server/room.js?v=d3b44fc11456';
+import {maps} from '../shared/arena.js?v=d3b44fc11456';
+import {catalog} from '../shared/equipment.js?v=d3b44fc11456';
 
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const token=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>alphabet[v%32]).join('');
 const prefix='relay5-v'+VERSION+'-';
 export const inviteCode=()=>cleanCode(new URLSearchParams(location.hash.slice(1)).get('room'));
-export const invitation=(code,duel=false)=>location.href.split('#')[0]+'#room='+code+(duel?'&mode=duel':'');
+export const invitation=(code,duel=false,party=false)=>location.href.split('#')[0]+'#room='+code+(duel?'&mode=duel':'')+(party?'&party=1':'');
 
 // Browser hosts are untrusted. Keep markup, arbitrary keys and excessive payloads
 // out of the HUD. Local and remote transports use the same data contract.
@@ -50,7 +50,7 @@ let loaded;
 function library() {
   if (!loaded) loaded=new Promise((resolve,reject)=>{
     const el=document.createElement('script');
-    el.src=new URL('../vendor/peerjs.min.js?v=ccdcf09ca76a',import.meta.url).href;
+    el.src=new URL('../vendor/peerjs.min.js?v=d3b44fc11456',import.meta.url).href;
     el.onload=()=>window.Peer?resolve(window.Peer):reject(Error('WebRTC unavailable'));
     el.onerror=()=>reject(Error('Peer library unavailable'));
     document.head.append(el);
@@ -85,10 +85,10 @@ function tabPort(code,id,host) {
   return port;
 }
 
-export function connectRoom({host,code,profile,status,roster,match,fail,publicGame=false}) {
+export function connectRoom({host,code,profile,status,roster,match,fail,publicGame=false,party=false,settings={}}) {
   code=host?token(16):cleanCode(code);
   if(!validCode(code)) throw Error('Enter the 16-character room code.');
-  const sim=host?new Room(profile.arena,profile.duel===true,publicGame):null;
+  const sim=host?new Room(profile.arena,profile.duel===true,publicGame,party):null;
   const peers=new Map();
   const local=!publicGame&&typeof BroadcastChannel==='function'?new BroadcastChannel(prefix+code):null;
   let peer,closed=false,upstream,clock,discovery,iceTimer,lastHost=performance.now();
@@ -285,6 +285,7 @@ export function connectRoom({host,code,profile,status,roster,match,fail,publicGa
   }
   if(host) {
     sim.add('host',profile,deliver);
+    if(party) sim.configure(settings);
     if(local) local.onmessage=({data})=>{
       if(data?.type!=='seek'||!/^[A-Z2-9]{20}$/.test(data.id)||peers.has(data.id)) return;
       attach(data.id,tabPort(code,data.id,true));
@@ -319,5 +320,5 @@ export function connectRoom({host,code,profile,status,roster,match,fail,publicGa
       while(acc>=1000/60) {sim.step();acc-=1000/60;}
     },6);
   }
-  return {code,host,send,start,close};
+  return {code,host,send,start,close,configure:options=>!closed&&host&&sim.configure(options)};
 }
