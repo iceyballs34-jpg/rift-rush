@@ -768,3 +768,26 @@ body:has(#lobby.cinema:not(.viewing):not([hidden])) #world,
   #lobby.cinema #intro{margin-block:auto}
   #lobby #mapPicker{flex-shrink:0}
 }
+
+/* Shared by solo practice and the host of a team room. */
+#botLevels{display:none;min-inline-size:0;margin:15px 0 0}
+[data-local] #botLevels{display:block}
+#botLevels legend{width:100%;padding:0;margin:0 0 7px;font:700 11px var(--mono);text-transform:uppercase;letter-spacing:1.4px;color:#c1cfdd}
+#botLevels small{float:right;color:#b8c8da;letter-spacing:0;text-transform:none;font-size:11px}
+#botOptions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#botOptions label{
+  position:relative;display:grid;place-items:center;min-height:38px;cursor:pointer;
+  border:1px solid #b5ccdf55;background:#101d2cde;
+  font:700 13px var(--mono);text-shadow:none;color:#f0f5fc
+}
+#botOptions input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+#botOptions label:has(:checked){color:#ffb288;background:#542d21;border-color:var(--hot);box-shadow:inset 0 -2px var(--hot)}
+#botOptions label:hover{border-color:#fcb694}
+#botOptions label:has(:focus-visible){outline:2px solid white;outline-offset:2px}
+#matchBots{font:700 13px var(--mono);color:#ffc698;margin-top:-4px}
+@media(max-height:750px){
+  #botLevels{margin-top:9px}
+  #botLevels legend{margin-bottom:5px}
+  #botOptions label{min-height:32px}
+  #join .playChoices{margin-top:10px}
+}

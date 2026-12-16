@@ -1,6 +1,6 @@
-import {apparel} from '../shared/apparel.js?v=c438df4c29fa';
-import {headpiece} from './millinery.js?v=c438df4c29fa';
-import {garment} from './tailor.js?v=c438df4c29fa';
+import {apparel} from '../shared/apparel.js?v=4c0c9f4e1a61';
+import {headpiece} from './millinery.js?v=4c0c9f4e1a61';
+import {garment} from './tailor.js?v=4c0c9f4e1a61';
 const black='#131525',tan='#ae5827',gold='#ffbf58',white='#f6faff',tau=2*Math.PI;
 export const fabric=[null,'#f4efe4','#171126','#872544','#253964','#151819','#37212e','#1c898d','#3c267b'];
 for(const item of apparel.shirt.slice(fabric.length))fabric.push(item.base);

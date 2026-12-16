@@ -1,5 +1,5 @@
-import {wraps,knives,price,reward,validIndex,agents,clothing} from '../shared/finishes.js?v=c438df4c29fa';
-import {apparel} from '../shared/apparel.js?v=c438df4c29fa';
+import {wraps,knives,price,reward,validIndex,agents,clothing} from '../shared/finishes.js?v=4c0c9f4e1a61';
+import {apparel} from '../shared/apparel.js?v=4c0c9f4e1a61';
 const key='relay-five.inventory.1';
 const types={skin:wraps,blade:knives,...apparel};
 const natural=n=>Number.isSafeInteger(n)&&n>=0?Math.min(n,999999999):0;

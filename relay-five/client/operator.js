@@ -1,14 +1,14 @@
-import {hatArt,shirtArt,fabric} from './clothes.js?v=c438df4c29fa';
-import {clothing} from '../shared/finishes.js?v=c438df4c29fa';
-import {core} from './core.js?v=c438df4c29fa';
-import {gesture} from './inspect.js?v=c438df4c29fa';
-import {faceplate,harness} from './suits.js?v=c438df4c29fa';
-import {knifeArt} from './knives.js?v=c438df4c29fa';
-import {Mesh} from './mesh.js?v=c438df4c29fa';
-import {speed} from '../shared/movement.js?v=c438df4c29fa';
-import {clamp} from '../shared/arena.js?v=c438df4c29fa';
-import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=c438df4c29fa';
-import {emitter,glove,skins,bladeTints} from './gear-art.js?v=c438df4c29fa';
+import {hatArt,shirtArt,fabric} from './clothes.js?v=4c0c9f4e1a61';
+import {clothing} from '../shared/finishes.js?v=4c0c9f4e1a61';
+import {core} from './core.js?v=4c0c9f4e1a61';
+import {gesture} from './inspect.js?v=4c0c9f4e1a61';
+import {faceplate,harness} from './suits.js?v=4c0c9f4e1a61';
+import {knifeArt} from './knives.js?v=4c0c9f4e1a61';
+import {Mesh} from './mesh.js?v=4c0c9f4e1a61';
+import {speed} from '../shared/movement.js?v=4c0c9f4e1a61';
+import {clamp} from '../shared/arena.js?v=4c0c9f4e1a61';
+import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=4c0c9f4e1a61';
+import {emitter,glove,skins,bladeTints} from './gear-art.js?v=4c0c9f4e1a61';
 
 const dark='#121c29',cloth='#253244',plate='#485b73',edge='#728499',black='#080f19';
 const trim=['#ff6125','#13c6e7'], glow=['#ffd780','#93ffff'];

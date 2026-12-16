@@ -1,6 +1,6 @@
-import {skyEffects} from './skies.js?v=c438df4c29fa';
-import {coating} from './patterns.js?v=c438df4c29fa';
-import {walls} from '../shared/arena.js?v=c438df4c29fa';
+import {skyEffects} from './skies.js?v=4c0c9f4e1a61';
+import {coating} from './patterns.js?v=4c0c9f4e1a61';
+import {walls} from '../shared/arena.js?v=4c0c9f4e1a61';
 // One directional depth map, simple procedural materials, atmospheric sky and fog.
 const textureNoise=`
 float hash(vec2 p){

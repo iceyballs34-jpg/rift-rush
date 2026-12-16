@@ -1,6 +1,6 @@
-import {apparel} from '../shared/apparel.js?v=c438df4c29fa';
-import {showcase} from './operator.js?v=c438df4c29fa';
-import {picture} from './cloth-card.js?v=c438df4c29fa';
+import {apparel} from '../shared/apparel.js?v=4c0c9f4e1a61';
+import {showcase} from './operator.js?v=4c0c9f4e1a61';
+import {picture} from './cloth-card.js?v=4c0c9f4e1a61';
 
 const items=Object.values(apparel).flat().filter(o=>o.id);
 const free=items.filter(o=>!o.price).length;

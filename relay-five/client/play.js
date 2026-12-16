@@ -1,30 +1,46 @@
-import {radio} from './radio.js?v=c438df4c29fa';
-import {wardrobe} from './wardrobe.js?v=c438df4c29fa';
-import {social,record} from './social.js?v=c438df4c29fa';
-import {reward} from '../shared/finishes.js?v=c438df4c29fa';
-import {preferences} from './preferences.js?v=c438df4c29fa';
-import {describe} from '../shared/party.js?v=c438df4c29fa';
-import {collection} from './collection.js?v=c438df4c29fa';
-import {showcase} from './operator.js?v=c438df4c29fa';
-import {mapId,angle,clamp,DT} from '../shared/arena.js?v=c438df4c29fa';
-import {eye} from '../shared/movement.js?v=c438df4c29fa';
-import {neutral} from '../shared/input.js?v=c438df4c29fa';
-import {graphics} from './gl.js?v=c438df4c29fa';
-import {yard} from './yard.js?v=c438df4c29fa';
-import {menuCam,scene,hand} from './models.js?v=c438df4c29fa';
-import {Prediction} from './prediction.js?v=c438df4c29fa';
-import {el,shop,board,update} from './hud.js?v=c438df4c29fa';
-import {enableAudio,play,volume} from './audio.js?v=c438df4c29fa';
+import {difficulties,botLevel} from '../shared/difficulty.js?v=4c0c9f4e1a61';
+import {radio} from './radio.js?v=4c0c9f4e1a61';
+import {wardrobe} from './wardrobe.js?v=4c0c9f4e1a61';
+import {social,record} from './social.js?v=4c0c9f4e1a61';
+import {reward} from '../shared/finishes.js?v=4c0c9f4e1a61';
+import {preferences} from './preferences.js?v=4c0c9f4e1a61';
+import {describe} from '../shared/party.js?v=4c0c9f4e1a61';
+import {collection} from './collection.js?v=4c0c9f4e1a61';
+import {showcase} from './operator.js?v=4c0c9f4e1a61';
+import {mapId,angle,clamp,DT} from '../shared/arena.js?v=4c0c9f4e1a61';
+import {eye} from '../shared/movement.js?v=4c0c9f4e1a61';
+import {neutral} from '../shared/input.js?v=4c0c9f4e1a61';
+import {graphics} from './gl.js?v=4c0c9f4e1a61';
+import {yard} from './yard.js?v=4c0c9f4e1a61';
+import {menuCam,scene,hand} from './models.js?v=4c0c9f4e1a61';
+import {Prediction} from './prediction.js?v=4c0c9f4e1a61';
+import {el,shop,board,update} from './hud.js?v=4c0c9f4e1a61';
+import {enableAudio,play,volume} from './audio.js?v=4c0c9f4e1a61';
 
-import {roomMenu,mapSelect} from './lobby.js?v=c438df4c29fa';
-import {bindTouch} from './touch.js?v=c438df4c29fa';
+import {roomMenu,mapSelect} from './lobby.js?v=4c0c9f4e1a61';
+import {bindTouch} from './touch.js?v=4c0c9f4e1a61';
 
 const community=social();
 const browserMode=document.documentElement.dataset.local==='true';
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1025;
 document.documentElement.classList.toggle('touch',touch);
 el('pad').hidden=!touch;
-const practiceModule=browserMode?import('./local.js?v=c438df4c29fa'):null;
+const practiceModule=browserMode?import('./local.js?v=4c0c9f4e1a61'):null;
+// A local preference is read only when creating a solo or hosted simulation.
+let selectedLevel='mild';
+if(browserMode){
+  try{selectedLevel=botLevel(localStorage.getItem('r5.botLevel'));}catch{}
+  for(const [id,option] of Object.entries(difficulties)){
+    const label=document.createElement('label'),input=document.createElement('input');
+    input.type='radio';input.name='botLevel';input.value=id;input.checked=id===selectedLevel;
+    input.onchange=()=>{
+      if(!input.checked)return;
+      selectedLevel=id;
+      try{localStorage.setItem('r5.botLevel',id);}catch{}
+    };
+    label.append(input,option.label);el('botOptions').append(label);
+  }
+}
 let selectMap,closeRoom,online=false;
 let localSend=null,team=0,paused=false,dragLook=false;
 document.querySelectorAll('[data-team]').forEach(button=>button.onclick=()=>{
@@ -185,6 +201,11 @@ function receive(msg) {
   el('ready').hidden=!!msg.room;
   el('phaseActions').hidden=msg.phase!=='freeze'||!(touch||dragLook);
   const prev=net.state;
+  if(!prev||prev.botLevel!==msg.botLevel){
+    const line=el('matchBots');
+    line.hidden=!msg.botLevel;
+    line.textContent=msg.botLevel?'Bots · '+difficulties[botLevel(msg.botLevel)].label:'';
+  }
   community.update(msg,!prev);
   const gained=bag.score(msg,!prev);
   if(!prev||prev.number!==msg.number){
@@ -253,7 +274,7 @@ el('join').onsubmit=async e=>{
     try {
       const {practice}=await practiceModule;
       closeRoom.status('game');
-      localSend=practice({name:el('name').value,...bag.loadout(),team,arena:mapId},receive,inventory.practice());
+      localSend=practice({name:el('name').value,...bag.loadout(),team,arena:mapId,botLevel:selectedLevel},receive,inventory.practice());
     } catch (error) {
       el('error').textContent='Could not start a local match. Reload to retry.';
       el('deploy').disabled=false;
@@ -341,6 +362,7 @@ try {
   selectMap=mapSelect(render);
   render.daylight(!settings.nightSky);
   if(browserMode) closeRoom=roomMenu({
+    difficulty:()=>selectedLevel,
     social:community,leave:()=>el('leave').click(),playing:connected,
     profile:()=>({tag:record.tag,name:el('name').value,team,...bag.loadout(),arena:mapId}),
     play:receive,admin:inventory,

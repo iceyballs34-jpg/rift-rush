@@ -1,6 +1,6 @@
-import {clamp,angle} from '../shared/arena.js?v=c438df4c29fa';
-import {move} from '../shared/movement.js?v=c438df4c29fa';
-import {act} from '../shared/equipment.js?v=c438df4c29fa';
+import {clamp,angle} from '../shared/arena.js?v=4c0c9f4e1a61';
+import {move} from '../shared/movement.js?v=4c0c9f4e1a61';
+import {act} from '../shared/equipment.js?v=4c0c9f4e1a61';
 
 export function simulate(p,c,phase) {
   if (!p.alive||phase==='over') return;

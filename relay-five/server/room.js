@@ -1,19 +1,19 @@
-import {partyRules} from '../shared/party.js?v=c438df4c29fa';
-import {finish} from '../shared/finishes.js?v=c438df4c29fa';
+import {partyRules} from '../shared/party.js?v=4c0c9f4e1a61';
+import {finish} from '../shared/finishes.js?v=4c0c9f4e1a61';
 // The same fixed-tick rules as the dedicated server, hosted by one browser.
 // Only sanitized player commands enter the simulation. Joining never respawns a seat.
-import {game,tick,snapshot} from './game.js?v=c438df4c29fa';
-import {names,purchase} from './rounds.js?v=c438df4c29fa';
-import {sanitize,neutral} from '../shared/input.js?v=c438df4c29fa';
+import {game,tick,snapshot} from './game.js?v=4c0c9f4e1a61';
+import {names,purchase} from './rounds.js?v=4c0c9f4e1a61';
+import {sanitize,neutral} from '../shared/input.js?v=4c0c9f4e1a61';
 
 export const VERSION=8;
 export class Room {
   seats=new Map();
   started=false;
-  constructor(arena,duel=false,onlineOnly=false,party=false,size=5) {
+  constructor(arena,duel=false,onlineOnly=false,party=false,size=5,difficulty) {
     this.party=party===true;
     this.onlineOnly=onlineOnly;
-    this.g=game(arena,duel,size);
+    this.g=game(arena,duel,size,onlineOnly||duel?undefined:difficulty);
     this.limit=this.g.players.length;
   }
   add(key,join,send) {
@@ -61,7 +61,8 @@ export class Room {
     if (this.started) return;
     const players=this.g.players.filter(p=>!p.bot).map(({id,name,team})=>({id,name,team}));
     for (const s of this.seats.values())
-      s.send({type:'roster',arena:this.g.arena,duel:this.g.duel,size:this.g.size,players,me:s.p.id,party:this.g.practice?.settings||null});
+      s.send({type:'roster',arena:this.g.arena,duel:this.g.duel,size:this.g.size,players,
+        ...(!this.onlineOnly&&!this.g.duel?{botLevel:this.g.botLevel}:{}),me:s.p.id,party:this.g.practice?.settings||null});
   }
   start() {
     if (this.ended||this.started||!this.seats.size||((this.g.duel||this.onlineOnly)&&this.seats.size!==this.limit)) return;

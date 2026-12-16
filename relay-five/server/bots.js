@@ -1,8 +1,9 @@
-import {walls,overlaps,flat,clear,sites,siteAt,angle,clamp,interval} from '../shared/arena.js?v=c438df4c29fa';
-import {eye,speed} from '../shared/movement.js?v=c438df4c29fa';
-import {equipped,catalog,lockers} from '../shared/equipment.js?v=c438df4c29fa';
-import {neutral} from '../shared/input.js?v=c438df4c29fa';
-import {purchase} from './rounds.js?v=c438df4c29fa';
+import {walls,overlaps,flat,clear,sites,siteAt,angle,clamp,interval} from '../shared/arena.js?v=4c0c9f4e1a61';
+import {eye,speed} from '../shared/movement.js?v=4c0c9f4e1a61';
+import {equipped,catalog,lockers} from '../shared/equipment.js?v=4c0c9f4e1a61';
+import {neutral} from '../shared/input.js?v=4c0c9f4e1a61';
+import {purchase} from './rounds.js?v=4c0c9f4e1a61';
+import {difficulties} from '../shared/difficulty.js?v=4c0c9f4e1a61';
 
 // Reusable breadth-first distance fields over a one-metre navigation grid.
 let gridWalls;
@@ -157,7 +158,7 @@ function walkTo(g,p,c,goal,watch,slow=false) {
   c.walk=slow||Math.abs(angle(facing-p.yaw))>1.05||d<1.1||
     (flat(goal,p)<6&&p.id%3!==0&&!p.inv[5]&&!g.bomb);
 }
-function see(g,p,b) {
+function see(g,p,b,level) {
   const o=eye(p);
   let best=null,r=35;
   for(const q of g.players) {
@@ -172,11 +173,11 @@ function see(g,p,b) {
   }
   if(best) {
     if(best!==b.enemy) {
-      b.react=g.tick+20+Math.floor(vary(p.id,g.tick)*18);
+      b.react=g.tick+level.reaction+Math.floor(vary(p.id,g.tick)*level.variation);
       b.change=g.tick;b.cover=null;
     }
     b.seen={x:best.x,z:best.z,y:eye(best).y};
-    b.memory=g.tick+92;
+    b.memory=g.tick+level.memory;
   }
   b.enemy=best;
 }
@@ -216,7 +217,8 @@ export function think(g,p) {
     else if(p.slot===1&&p.inv[2]) c.slot=2;
     else c.slot=3;
   }
-  if(g.tick%5===p.id%5||b.enemy&&!b.enemy.alive) see(g,p,b);
+  const level=difficulties[g.botLevel]??difficulties.mild;
+  if(g.tick%level.scan===p.id%level.scan||b.enemy&&!b.enemy.alive) see(g,p,b,level);
   const o=eye(p),last=b.seen,now=g.tick;
   if(b.cover&&p.state==='reload'&&flat(p,b.cover)>.43) {
     walkTo(g,p,c,b.cover,Math.atan2(last.x-p.x,p.z-last.z));return c;
@@ -227,7 +229,7 @@ export function think(g,p) {
     if(c.action==='reload'&&!b.cover) b.cover=shelter(p,last);
     const body=clear(o,{...last,y:last.y-.36},g.fields);
     const pitch=Math.atan2(last.y-o.y-(body?.36:.03),range);
-    turn(p,b,c,a+Math.sin(wobble)*.054,pitch+Math.cos(wobble*.73)*.041);
+    turn(p,b,c,a+Math.sin(wobble)*level.drift,pitch+Math.cos(wobble*.73)*level.sway);
     if(spec.zoom&&!p.zoom&&!c.action) c.action='zoom';
     if(now>=b.change) {
       const k=vary(p.id,now);
@@ -244,7 +246,7 @@ export function think(g,p) {
     if(now>b.react&&Math.abs(angle(a-c.yaw))<.078&&Math.abs(pitch-c.pitch)<.09&&
        now>=(b.nextFire||0)&&p.state!=='reload'&&!p.delay&&speed(p)<3) {
       c.fire=true;
-      b.nextFire=now+Math.max(spec.gap||8,11+Math.round(vary(p.id,now)*13));
+      b.nextFire=now+Math.max(spec.gap||8,level.pace+Math.round(vary(p.id,now)*level.pause));
     }
     return c;
   }

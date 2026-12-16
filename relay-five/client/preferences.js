@@ -1,6 +1,6 @@
 // One validated preference record. A private browser may deny storage, so the
 // same controls also work in memory. No setting changes game simulation rules.
-import {skies,skyOptions} from './skies.js?v=c438df4c29fa';
+import {skies,skyOptions} from './skies.js?v=4c0c9f4e1a61';
 export const defaults={
   skyLook:0,
   sensitivity:100, scoped:100, invert:false, fov:75, motion:100,

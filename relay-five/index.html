@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Relay Five · Arena</title>
-  <link rel="stylesheet" href="./client/style.css?v=c438df4c29fa">
-  <link rel="icon" href="./client/mark.svg?v=c438df4c29fa">
+  <link rel="stylesheet" href="./client/style.css?v=4c0c9f4e1a61">
+  <link rel="icon" href="./client/mark.svg?v=4c0c9f4e1a61">
 </head>
 <body>
   <video id="film" playsinline muted preload="auto" disablepictureinpicture aria-hidden="true"></video>
   <canvas id="world"></canvas>
   <main id="lobby" class="cinema">
     <header>
-      <div class="brand"><img src="./client/mark.svg?v=c438df4c29fa" alt=""> R5 <span>/</span> AIRPLAY</div>
+      <div class="brand"><img src="./client/mark.svg?v=4c0c9f4e1a61" alt=""> R5 <span>/</span> AIRPLAY</div>
       <nav>
         <button id="settingsButton" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 6h8m4 0h6M3 12h2m4 0h12M3 18h11m4 0h3"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg></button>
         <button id="openWardrobe">Style</button>
@@ -35,6 +35,10 @@
           <label>CALLSIGN<input id="name" maxlength="14" pattern="[a-zA-Z0-9 _\-]{1,14}" autocomplete="off" value="Pilot" required></label>
           <label class="pilotLabel" id="pilotChoice" hidden>OPERATOR<select id="agent" aria-label="Operator"></select></label>
         </div>
+        <fieldset id="botLevels">
+          <legend>Bot difficulty <small>Solo &amp; hosted teams</small></legend>
+          <div id="botOptions"></div>
+        </fieldset>
         <div class="playChoices">
           <button id="onlineOnly" type="button">Online only <span aria-hidden="true">↗</span></button>
           <button id="deploy" type="submit">PLAY SOLO</button>
@@ -333,7 +337,7 @@
     <div id="shop" class="panel" hidden></div>
     <div id="results" hidden></div><div id="incoming" hidden></div>
     <div id="unlock"  hidden>
-      <div class="pause"><strong>Match menu</strong>
+      <div class="pause"><strong>Match menu</strong><small id="matchBots" hidden></small>
         <div id="roomDetails" hidden><span id="inGameCode"></span><button id="copyAgain">Copy link</button></div>
         <button id="resume">RESUME</button><button id="options">CONTROLS</button>
         <button id="openWardrobe">Style</button>
@@ -343,6 +347,6 @@
       </div>
     </div>
   </section>
-  <script type="module" src="./client/play.js?v=c438df4c29fa"></script>
+  <script type="module" src="./client/play.js?v=4c0c9f4e1a61"></script>
 </body>
 </html>

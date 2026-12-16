@@ -1,7 +1,8 @@
-import {maps,mapId,sites,walls,useMap} from '../shared/arena.js?v=c438df4c29fa';
-import {describe} from '../shared/party.js?v=c438df4c29fa';
-import {onlineMenu} from './online.js?v=c438df4c29fa';
-import {yard} from './yard.js?v=c438df4c29fa';
+import {maps,mapId,sites,walls,useMap} from '../shared/arena.js?v=4c0c9f4e1a61';
+import {difficulties,botLevel} from '../shared/difficulty.js?v=4c0c9f4e1a61';
+import {describe} from '../shared/party.js?v=4c0c9f4e1a61';
+import {onlineMenu} from './online.js?v=4c0c9f4e1a61';
+import {yard} from './yard.js?v=4c0c9f4e1a61';
 const el=id=>document.getElementById(id);
 
 // Redraw the actual collision layout, including the two objective locations.
@@ -44,7 +45,7 @@ export function mapSelect(renderer) {
   return select;
 }
 
-export function roomMenu({profile,play,onStart,onLeave,admin,social,leave,playing}) {
+export function roomMenu({difficulty,profile,play,onStart,onLeave,admin,social,leave,playing}) {
   const modal=el('room');
   let size=5,room=null,session=0,entered=false;
   let preference=-1,duel=false,automatic=null,timeout,party=false;
@@ -54,7 +55,7 @@ export function roomMenu({profile,play,onStart,onLeave,admin,social,leave,playin
     preference=i-1;
     for (const other of sides) other.setAttribute('aria-pressed',String(other===btn));
   });
-  const library=import('./rooms.js?v=c438df4c29fa');
+  const library=import('./rooms.js?v=4c0c9f4e1a61');
   async function share(button) {
     if(!room||automatic) return;
     const link=(await library).invitation(room.code,duel,party,size);
@@ -120,6 +121,7 @@ export function roomMenu({profile,play,onStart,onLeave,admin,social,leave,playin
     try {
       if(info) timeout=setTimeout(()=>fail('Match could not fill. Please queue again.'),32000);
       room=connectRoom({host,code,profile:player,fail,publicGame:!!info,party,settings:admin.effects(),
+        botLevel:host&&!duel&&!info?difficulty():undefined,
         status:message=>{el('roomStatus').textContent=message;},
         roster:r=>{
           if(info&&(!!r.duel)!==duel) return fail('Unexpected room mode.');
@@ -130,7 +132,9 @@ export function roomMenu({profile,play,onStart,onLeave,admin,social,leave,playin
           if(info&&size!==Number(info.mode[0]))return fail('Unexpected room capacity.');
           el('roomTitle').textContent=(host?'Hosting ':'Joining ')+size+'v'+size;
           el('duelInfo').hidden=!duel;
-          el('roomMap').textContent=maps[r.arena].name+' · '+r.players.length+' / '+(size*2)+' players';
+          const bots=!duel&&!info&&r.botLevel&&r.players.length<size*2?
+            ' · '+difficulties[botLevel(r.botLevel)].label+' bots':'';
+          el('roomMap').textContent=maps[r.arena].name+' · '+r.players.length+' / '+(size*2)+' players'+bots;
           el('startRoom').disabled=duel&&r.players.length!==2;
           el('startRoom').textContent=duel?(r.players.length===2?'Start duel':'Waiting for opponent'):'Start match';
           if(info&&host&&r.players.length===size*2) {

@@ -1,18 +1,19 @@
-import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=c438df4c29fa';
-import {move,eye} from '../shared/movement.js?v=c438df4c29fa';
-import {act,beam,trace,equip,equipped,catalog,allowed} from '../shared/equipment.js?v=c438df4c29fa';
-import {neutral} from '../shared/input.js?v=c438df4c29fa';
-import {advanceRound,player,resetMatch} from './rounds.js?v=c438df4c29fa';
-import {think} from './bots.js?v=c438df4c29fa';
-import {effects,launch,damage} from './effects.js?v=c438df4c29fa';
+import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=4c0c9f4e1a61';
+import {move,eye} from '../shared/movement.js?v=4c0c9f4e1a61';
+import {act,beam,trace,equip,equipped,catalog,allowed} from '../shared/equipment.js?v=4c0c9f4e1a61';
+import {neutral} from '../shared/input.js?v=4c0c9f4e1a61';
+import {advanceRound,player,resetMatch} from './rounds.js?v=4c0c9f4e1a61';
+import {think} from './bots.js?v=4c0c9f4e1a61';
+import {botLevel} from '../shared/difficulty.js?v=4c0c9f4e1a61';
+import {effects,launch,damage} from './effects.js?v=4c0c9f4e1a61';
 
-export function game(arena,duel=false,size=5) {
+export function game(arena,duel=false,size=5,difficulty) {
   size=duel?1:[2,3,4,5].includes(size)?size:5;
   useMap(arena,duel);
   const players=Array.from({length:size*2},(_,id)=>({
     ...player(id),squad:Number(id>=size),team:Number(id>=size),lane:id%size
   }));
-  const g={arena:mapId,duel,size,tick:0,players};
+  const g={arena:mapId,duel,size,tick:0,players,botLevel:botLevel(difficulty)};
   resetMatch(g);
   return g;
 }
@@ -112,7 +113,8 @@ export function snapshot(g,id,ack) {
   });
   const carrier=!me.team&&team.find(t=>t.alive&&t.inv[5]);
   const {tick,phase,left,number,score,bomb,fields,projectiles,winner,reason,star}=g;
-  return {arena:g.arena,duel:g.duel,size:g.size,series:g.series,result:g.result,tick,phase,left,number,
+  return {arena:g.arena,duel:g.duel,size:g.size,
+    ...(g.players.some(p=>p.bot)?{botLevel:g.botLevel}:{}),series:g.series,result:g.result,tick,phase,left,number,
     score:number>7?[score[1],score[0]]:score,bomb,fields,projectiles,winner,reason,star,
     carrier:carrier?point(carrier):null,ack,me:privateState(me),watch:pov===me?null:privateState(pov),events,radar,
     players:visible.map(p=>({...pose(p),team:p.team,hat:p.hat||0,shirt:p.shirt||0,agent:p.agent??0,skin:p.skin,blade:p.blade??0,travel:p.travel,state:p.state,ticks:p.ticks,gun:equipped(p).id})),

@@ -1,4 +1,4 @@
-import {DT,walls,duelMap,bounds,overlaps,clamp} from './arena.js?v=c438df4c29fa';
+import {DT,walls,duelMap,bounds,overlaps,clamp} from './arena.js?v=4c0c9f4e1a61';
 
 export const STAND=1.82, DUCK=1.18, RADIUS=.32;
 export const eye = p => ({x:p.x,y:p.y+p.height-.15,z:p.z});

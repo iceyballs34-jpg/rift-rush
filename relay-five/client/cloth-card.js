@@ -1,5 +1,5 @@
-import {Mesh} from './mesh.js?v=c438df4c29fa';
-import {hatArt,shirtArt,fabric as colors} from './clothes.js?v=c438df4c29fa';
+import {Mesh} from './mesh.js?v=4c0c9f4e1a61';
+import {hatArt,shirtArt,fabric as colors} from './clothes.js?v=4c0c9f4e1a61';
 
 // The small shop pictures use exactly the same geometry as remote players.
 // A compact depth buffer avoids creating many WebGL contexts on phones.

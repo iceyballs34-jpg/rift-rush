@@ -1,9 +1,9 @@
-import {validCode,cleanCode} from './codes.js?v=c438df4c29fa';
+import {validCode,cleanCode} from './codes.js?v=4c0c9f4e1a61';
 export {validCode};
-import {backup,route} from './relay.js?v=c438df4c29fa';
-import {Room,VERSION} from '../server/room.js?v=c438df4c29fa';
-import {maps} from '../shared/arena.js?v=c438df4c29fa';
-import {catalog} from '../shared/equipment.js?v=c438df4c29fa';
+import {backup,route} from './relay.js?v=4c0c9f4e1a61';
+import {Room,VERSION} from '../server/room.js?v=4c0c9f4e1a61';
+import {maps} from '../shared/arena.js?v=4c0c9f4e1a61';
+import {catalog} from '../shared/equipment.js?v=4c0c9f4e1a61';
 
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const token=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>alphabet[v%32]).join('');
@@ -59,7 +59,7 @@ let loaded;
 function library() {
   if (!loaded) loaded=new Promise((resolve,reject)=>{
     const el=document.createElement('script');
-    el.src=new URL('../vendor/peerjs.min.js?v=c438df4c29fa',import.meta.url).href;
+    el.src=new URL('../vendor/peerjs.min.js?v=4c0c9f4e1a61',import.meta.url).href;
     el.onload=()=>window.Peer?resolve(window.Peer):reject(Error('WebRTC unavailable'));
     el.onerror=()=>reject(Error('Peer library unavailable'));
     document.head.append(el);
@@ -94,10 +94,10 @@ function tabPort(code,id,host) {
   return port;
 }
 
-export function connectRoom({host,code,profile,status,roster,match,fail,publicGame=false,party=false,settings={}}) {
+export function connectRoom({host,code,profile,status,roster,match,fail,publicGame=false,party=false,settings={},botLevel}) {
   code=host?token(16):cleanCode(code);
   if(!validCode(code)) throw Error('Enter the 16-character room code.');
-  const sim=host?new Room(profile.arena,profile.duel===true,publicGame,party,profile.size):null;
+  const sim=host?new Room(profile.arena,profile.duel===true,publicGame,party,profile.size,botLevel):null;
   const peers=new Map();
   const local=!publicGame&&typeof BroadcastChannel==='function'?new BroadcastChannel(prefix+code):null;
   let peer,closed=false,upstream,clock,discovery,iceTimer,lastHost=performance.now();
