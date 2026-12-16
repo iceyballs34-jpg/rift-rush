@@ -1,6 +1,7 @@
-import {career,stats,validTag,rank,columns} from './career.js?v=0ceccbcf95ab';
-import {validCode} from './codes.js?v=0ceccbcf95ab';
-import {alias} from './directory.js?v=0ceccbcf95ab';
+import {standings,boardURL} from './standings.js?v=5c571f528e30';
+import {career,stats,validTag,rank,columns} from './career.js?v=5c571f528e30';
+import {validCode} from './codes.js?v=5c571f528e30';
+import {alias} from './directory.js?v=5c571f528e30';
 const el=id=>document.getElementById(id);
 const title={points:'Points',wins:'Wins',kills:'Kills'};
 function node(tag,text,cls=''){
@@ -9,10 +10,10 @@ function node(tag,text,cls=''){
 function action(text,click,cls=''){
   const n=node('button',text,cls);n.onclick=click;return n;
 }
-function podium(rows){
+function podium(rows,global){
   const panel=node('div','','leaders');
   for(const field of columns){
-    const lead=rank(rows,field)[0];
+    const lead=global?global[field][0]:rank(rows,field)[0];
     const cell=node('div','');
     cell.append(node('small',title[field]),node('b',lead?.name||'—'),node('strong',lead?.[field]??0));
     panel.append(cell);
@@ -28,6 +29,18 @@ export function social(){
   const history=new Set(),ignored=new Set();
   let api={},view='online',focus='',field='points',match=null,signature='',final=false;
   const profile=()=>({tag:record.tag,...stats(record.me)});
+  const world=standings(profile,storage,()=>{
+    if(pane.open&&view==='rank')render();
+    if(final)drawResult(match);
+  });
+  function reconnect(){
+    world.sync();
+    if(pane.open||final)world.refresh();
+  }
+  window.addEventListener('online',reconnect);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reconnect();});
+  setInterval(()=>{if(!document.hidden)reconnect();},30000);
+  world.sync();
   const badge=()=>{
     const count=requests.size+offers.size;
     for(const b of document.querySelectorAll('[data-friends]')){
@@ -92,10 +105,22 @@ export function social(){
     for(const b of pane.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===view));
     const me=record.me,all=[me,...record.seen.values()];
     if(view==='rank'){
-      body.append(podium(all),toolbar(),node('p','Career totals · You and players seen in this browser','fine'));
-      for(const [i,p] of rank(all,field).entries())body.append(line({...p,name:(i+1)+'   '+p.name},p[field]+' '+title[field]));
+      const ranks=world.board;
+      const state=ranks?'Global top 100':world.status?'Local results':'Loading global standings…';
+      const info=node('p',state+(world.status?' · '+world.status+'  ': '  '),'fine');
+      const link=node('a','Open global board');
+      link.href=boardURL;link.target='_blank';link.rel='noopener noreferrer';
+      info.append(link);
+      if(ranks||world.status)body.append(podium(all,ranks));
+      body.append(toolbar(),info);
+      const list=ranks?ranks[field]:world.status?rank(all,field):[];
+      if(ranks&&!list.length)body.append(node('p','Play a round to post the first score.'));
+      for(const [i,p] of list.entries()){
+        const name=(i+1)+'   '+p.name+(p.tag===me.tag&&ranks?' (you)':'');
+        body.append(line({...p,name},p[field]+' '+title[field]));
+      }
     }else if(view==='profile'){
-      const person=focus===me.tag?me:record.seen.get(focus);
+      const person=focus===me.tag?me:world.find(focus)||record.seen.get(focus);
       if(!person){body.append(node('p','No profile available yet.'));return;}
       body.append(node('h2',person.name));
       const statsGrid=node('div','','numbers');
@@ -169,18 +194,19 @@ export function social(){
   function open(tab='online'){
     view=tab;focus=record.tag;note.textContent='';
     if(!pane.open)pane.showModal();render();
+    if(tab==='rank')world.refresh();
   }
   for(const b of document.querySelectorAll('[data-friends]'))b.onclick=()=>open();
   for(const b of pane.querySelectorAll('[data-view]'))b.onclick=()=>open(b.dataset.view);
   el('socialClose').onclick=()=>pane.close();
   function update(s,fresh){
     match=s;
-    if(record.track(s,fresh))api.announce?.();
+    if(record.track(s,fresh)){api.announce?.();world.sync();}
     if(final===!!s.result)return;
     final=!!s.result;
     const end=el('results');
     end.hidden=!final;
-    if(final)drawResult(s);
+    if(final){drawResult(s);world.refresh();}
   }
   function drawResult(s){
     const end=el('results');
@@ -188,8 +214,8 @@ export function social(){
     const heading=win===null?'DRAW':win===s.me.squad?'VICTORY':'DEFEAT';
     const members=s.board.filter(p=>p.squad===win).map(p=>p.name);
     end.replaceChildren(node('small','FINAL · 14 ROUNDS'),node('h2',heading+'   '+score[s.me.squad]+' – '+score[1-s.me.squad]),
-      node('p',members.join('  ·  ')||'Even match','fine'),podium([record.me,...record.seen.values()]),
-      node('p','Career leaders · open Friends for full rankings','fine'));
+      node('p',members.join('  ·  ')||'Even match','fine'),podium([record.me,...record.seen.values()],world.board),
+      node('p',world.board?'Global leaders · Friends for full rankings':'Local leaders · Waiting for global rankings','fine'));
   }
   return {profile,refresh,message,update,open,bind:props=>Object.assign(api,props),
     clear(){match=null;final=false;el('results').hidden=true;}};

@@ -1,10 +1,10 @@
-import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=0ceccbcf95ab';
-import {move,eye} from '../shared/movement.js?v=0ceccbcf95ab';
-import {act,beam,trace,equip,equipped,catalog,allowed} from '../shared/equipment.js?v=0ceccbcf95ab';
-import {neutral} from '../shared/input.js?v=0ceccbcf95ab';
-import {advanceRound,player,resetMatch} from './rounds.js?v=0ceccbcf95ab';
-import {think} from './bots.js?v=0ceccbcf95ab';
-import {effects,launch,damage} from './effects.js?v=0ceccbcf95ab';
+import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=5c571f528e30';
+import {move,eye} from '../shared/movement.js?v=5c571f528e30';
+import {act,beam,trace,equip,equipped,catalog,allowed} from '../shared/equipment.js?v=5c571f528e30';
+import {neutral} from '../shared/input.js?v=5c571f528e30';
+import {advanceRound,player,resetMatch} from './rounds.js?v=5c571f528e30';
+import {think} from './bots.js?v=5c571f528e30';
+import {effects,launch,damage} from './effects.js?v=5c571f528e30';
 
 export function game(arena,duel=false,size=5) {
   size=duel?1:[2,3,4,5].includes(size)?size:5;
@@ -115,7 +115,7 @@ export function snapshot(g,id,ack) {
   return {arena:g.arena,duel:g.duel,size:g.size,series:g.series,result:g.result,tick,phase,left,number,
     score:number>7?[score[1],score[0]]:score,bomb,fields,projectiles,winner,reason,star,
     carrier:carrier?point(carrier):null,ack,me:privateState(me),watch:pov===me?null:privateState(pov),events,radar,
-    players:visible.map(p=>({...pose(p),team:p.team,agent:p.agent??0,skin:p.skin,blade:p.blade??0,travel:p.travel,state:p.state,ticks:p.ticks,gun:equipped(p).id})),
+    players:visible.map(p=>({...pose(p),team:p.team,hat:p.hat||0,shirt:p.shirt||0,agent:p.agent??0,skin:p.skin,blade:p.blade??0,travel:p.travel,state:p.state,ticks:p.ticks,gun:equipped(p).id})),
     board:g.players.map(row),feed:g.feed.filter(e=>tick-e.at<330),
     drops:g.drops.filter(d=>(d.held.id==='core'&&!me.team)||clear(eye(pov),{...d,y:d.y+.15}))};
 }

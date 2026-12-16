@@ -1,6 +1,6 @@
-import {skyEffects} from './skies.js?v=0ceccbcf95ab';
-import {coating} from './patterns.js?v=0ceccbcf95ab';
-import {walls} from '../shared/arena.js?v=0ceccbcf95ab';
+import {skyEffects} from './skies.js?v=5c571f528e30';
+import {coating} from './patterns.js?v=5c571f528e30';
+import {walls} from '../shared/arena.js?v=5c571f528e30';
 // One directional depth map, simple procedural materials, atmospheric sky and fog.
 const textureNoise=`
 float hash(vec2 p){
@@ -365,7 +365,7 @@ void main(){
   col=vec4(c,1.);
 }`;
 export function graphics(canvas,staticMesh) {
-  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false});
+  const gl=canvas.getContext('webgl2',{antialias:true,alpha:true});
   if (!gl) throw Error('WebGL 2 is unavailable. Enable hardware acceleration in your browser.');
   function program(v,f) {
     const pr=gl.createProgram();
@@ -454,7 +454,7 @@ void main(){col=vec4(1.);}`);
   loadMap(null,0);
   // Reduce pixel load on sustained slow frames. HUD and touch targets stay native.
   let quality=1,last=0,slow=0,fast=0,menuScale=1,menuLast=0;
-  function render(cam,scene,model,settings={}) {
+  function render(cam,scene,model,settings={},film=false) {
     const now=performance.now(), ms=now-last;
     if (scene&&last) {
       slow=ms>40?slow+1:0;
@@ -490,13 +490,18 @@ void main(){col=vec4(1.);}`);
     gl.uniform1f(gl.getUniformLocation(world,'clock'),(now/1000)%3600);
     gl.uniform1f(gl.getUniformLocation(world,'flourish'),model?.progress||0);
     gl.uniform1f(gl.getUniformLocation(world,'energy'),(settings.intensity??85)/100);
-    if(!model?.studio)draw(1);
-    if (scene) draw(1,scene);
-    view(sky,cam.fov);
-    gl.uniform1f(gl.getUniformLocation(sky,'clock'),(now/1000)%3600);
-    gl.uniform1f(gl.getUniformLocation(sky,'lookId'),settings.skyLook||defaultSky);
-    gl.uniform1f(gl.getUniformLocation(sky,'studio'),model?.studio?(w<h?2:1):0);
-    gl.drawArrays(gl.TRIANGLES,0,3);
+    if(film&&!scene&&!model?.studio){
+      // The HTML video sits below the transparent operator pass.
+      gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+    }else{
+      if(!model?.studio)draw(1);
+      if (scene) draw(1,scene);
+      view(sky,cam.fov);
+      gl.uniform1f(gl.getUniformLocation(sky,'clock'),(now/1000)%3600);
+      gl.uniform1f(gl.getUniformLocation(sky,'lookId'),settings.skyLook||defaultSky);
+      gl.uniform1f(gl.getUniformLocation(sky,'studio'),model?.studio?(w<h?2:1):0);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+    }
     if (model) {
       gl.clear(gl.DEPTH_BUFFER_BIT);view(world,Math.max(1.18,2*Math.atan(.61*h/w)),true);draw(2,model);
     }

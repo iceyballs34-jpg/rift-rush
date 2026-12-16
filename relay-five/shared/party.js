@@ -1,8 +1,8 @@
 // Arcade rules run inside this game's simulation. Only the browser hosting
 // an advertised party can supply this configuration. Never parse it as input.
-import {eye} from './movement.js?v=0ceccbcf95ab';
-import {angle,clear,flat,point,clamp} from './arena.js?v=0ceccbcf95ab';
-import {neutral} from './input.js?v=0ceccbcf95ab';
+import {eye} from './movement.js?v=5c571f528e30';
+import {angle,clear,flat,point,clamp} from './arena.js?v=5c571f528e30';
+import {neutral} from './input.js?v=5c571f528e30';
 
 export function rules(input={}) {
   const value=(n,min,max,def)=>Number.isFinite(n)?clamp(n,min,max):def;

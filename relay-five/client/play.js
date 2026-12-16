@@ -1,28 +1,30 @@
-import {social,record} from './social.js?v=0ceccbcf95ab';
-import {reward} from '../shared/finishes.js?v=0ceccbcf95ab';
-import {preferences} from './preferences.js?v=0ceccbcf95ab';
-import {describe} from '../shared/party.js?v=0ceccbcf95ab';
-import {collection} from './collection.js?v=0ceccbcf95ab';
-import {showcase} from './operator.js?v=0ceccbcf95ab';
-import {mapId,angle,clamp,DT} from '../shared/arena.js?v=0ceccbcf95ab';
-import {eye} from '../shared/movement.js?v=0ceccbcf95ab';
-import {neutral} from '../shared/input.js?v=0ceccbcf95ab';
-import {graphics} from './gl.js?v=0ceccbcf95ab';
-import {yard} from './yard.js?v=0ceccbcf95ab';
-import {menuCam,scene,hand} from './models.js?v=0ceccbcf95ab';
-import {Prediction} from './prediction.js?v=0ceccbcf95ab';
-import {el,shop,board,update} from './hud.js?v=0ceccbcf95ab';
-import {enableAudio,play,volume} from './audio.js?v=0ceccbcf95ab';
+import {radio} from './radio.js?v=5c571f528e30';
+import {wardrobe} from './clothes.js?v=5c571f528e30';
+import {social,record} from './social.js?v=5c571f528e30';
+import {reward} from '../shared/finishes.js?v=5c571f528e30';
+import {preferences} from './preferences.js?v=5c571f528e30';
+import {describe} from '../shared/party.js?v=5c571f528e30';
+import {collection} from './collection.js?v=5c571f528e30';
+import {showcase} from './operator.js?v=5c571f528e30';
+import {mapId,angle,clamp,DT} from '../shared/arena.js?v=5c571f528e30';
+import {eye} from '../shared/movement.js?v=5c571f528e30';
+import {neutral} from '../shared/input.js?v=5c571f528e30';
+import {graphics} from './gl.js?v=5c571f528e30';
+import {yard} from './yard.js?v=5c571f528e30';
+import {menuCam,scene,hand} from './models.js?v=5c571f528e30';
+import {Prediction} from './prediction.js?v=5c571f528e30';
+import {el,shop,board,update} from './hud.js?v=5c571f528e30';
+import {enableAudio,play,volume} from './audio.js?v=5c571f528e30';
 
-import {roomMenu,mapSelect} from './lobby.js?v=0ceccbcf95ab';
-import {bindTouch} from './touch.js?v=0ceccbcf95ab';
+import {roomMenu,mapSelect} from './lobby.js?v=5c571f528e30';
+import {bindTouch} from './touch.js?v=5c571f528e30';
 
 const community=social();
 const browserMode=document.documentElement.dataset.local==='true';
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1025;
 document.documentElement.classList.toggle('touch',touch);
 el('pad').hidden=!touch;
-const practiceModule=browserMode?import('./local.js?v=0ceccbcf95ab'):null;
+const practiceModule=browserMode?import('./local.js?v=5c571f528e30'):null;
 let selectMap,closeRoom,online=false;
 let localSend=null,team=0,paused=false,dragLook=false;
 document.querySelectorAll('[data-team]').forEach(button=>button.onclick=()=>{
@@ -56,6 +58,7 @@ const inventory=collection({
     else if(browserMode&&!online) localSend?.({type:'partySettings',settings});
   }
 }),bag=inventory.bag;
+const hasFilm=radio(),styleView=wardrobe(bag);
 let earnedTimer,roundKills=0;
 let socket,net,render,shot=false,fireTap=false,slot=0,action='',yaw=0,pitch=0;
 let arrived=0,last=0,step=0,view=0,uiTime=0,menuTime=0,shopCash=-1;
@@ -299,7 +302,9 @@ function frame(now) {
     if ((!covered&&now-menuTime>50)||!menuTime) {
       const t=now/1000;
       const preview=inventory.preview(t,settings);
-      render(menuCam(t),null,preview||(innerWidth>730?showcase(t,team,bag.selected('skin'),innerWidth/innerHeight,bag.agent):null),settings);
+      const turn=styleView();
+      const hero=innerWidth>730||turn!=null?showcase(t,team,bag.selected('skin'),innerWidth/innerHeight,bag.agent,bag.loadout(),turn):null;
+      render(menuCam(t),null,preview||hero,settings,hasFilm());
       menuTime=now;
     }
     return;

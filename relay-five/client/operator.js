@@ -1,12 +1,14 @@
-import {core} from './core.js?v=0ceccbcf95ab';
-import {gesture} from './inspect.js?v=0ceccbcf95ab';
-import {faceplate,harness} from './suits.js?v=0ceccbcf95ab';
-import {knifeArt} from './knives.js?v=0ceccbcf95ab';
-import {Mesh} from './mesh.js?v=0ceccbcf95ab';
-import {speed} from '../shared/movement.js?v=0ceccbcf95ab';
-import {clamp} from '../shared/arena.js?v=0ceccbcf95ab';
-import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=0ceccbcf95ab';
-import {emitter,glove,skins,bladeTints} from './gear-art.js?v=0ceccbcf95ab';
+import {hatArt,shirtArt,fabric} from './clothes.js?v=5c571f528e30';
+import {clothing} from '../shared/finishes.js?v=5c571f528e30';
+import {core} from './core.js?v=5c571f528e30';
+import {gesture} from './inspect.js?v=5c571f528e30';
+import {faceplate,harness} from './suits.js?v=5c571f528e30';
+import {knifeArt} from './knives.js?v=5c571f528e30';
+import {Mesh} from './mesh.js?v=5c571f528e30';
+import {speed} from '../shared/movement.js?v=5c571f528e30';
+import {clamp} from '../shared/arena.js?v=5c571f528e30';
+import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=5c571f528e30';
+import {emitter,glove,skins,bladeTints} from './gear-art.js?v=5c571f528e30';
 
 const dark='#121c29',cloth='#253244',plate='#485b73',edge='#728499',black='#080f19';
 const trim=['#ff6125','#13c6e7'], glow=['#ffd780','#93ffff'];
@@ -93,6 +95,7 @@ function torso(m,side,detail) {
 export function operator(m,p,t,show=false,detail=false) {
   const side=p.team,c=trim[side],run=clamp(speed(p)/5.9,0,1);
   const style=Number.isInteger(p.agent)&&p.agent>=0&&p.agent<12?p.agent:0;
+  const {hat=0,shirt=0}=clothing(p),fitting=p.fitting===true;
   const phase=(p.travel||0)*2.56+p.id*Math.PI/5;
   const crouch=clamp((1.82-p.height)/.64,0,1);
   const breath=.006*Math.sin(t*2.5+p.id);
@@ -121,8 +124,8 @@ export function operator(m,p,t,show=false,detail=false) {
       m.bevel(0,.06,0,.165,.084,.16,cloth,6);
     });
   }
-  m.local(0,bodyY+breath*.6,0,show?.35:0,-.06-crouch*.21-run*.12,roll,()=>{
-    const body=asset('suit'+side+style+detail,a=>{
+  m.local(0,bodyY+breath*.6,0,fitting?0:show?(shirt?-.28:.35):0,-.06-crouch*.21-run*.12,roll,()=>{
+    const body=shirt?asset('tee'+side+':'+shirt,a=>shirtArt(a,shirt,side)):asset('suit'+side+style+detail,a=>{
       torso(a,side,detail);harness(a,style,c,glow[side],detail);
     });
     if(crouch<.001) m.stamp(body);
@@ -133,9 +136,10 @@ export function operator(m,p,t,show=false,detail=false) {
     }
   });
   const headY=p.height-.17+breath+bob*.5;
-  m.local(-roll*.59,headY,-.046-forward*.067,show?-.32+.075*Math.sin(t*.63):0,p.pitch*.79-(show?.18:.048),roll,()=>{
-    m.stamp(asset('helmet'+side+style+detail,a=>{
-      helmet(a,side,detail);faceplate(a,style,c,glow[side],detail);
+  m.local(-roll*.59,headY,-.046-forward*.067,show&&!fitting?-.32+.075*Math.sin(t*.63):0,p.pitch*.79-(show?.18:.048),roll,()=>{
+    m.stamp(asset('helmet'+side+':'+(hat?'hat'+hat:style)+detail,a=>{
+      helmet(a,side,detail);
+      if(hat)hatArt(a,hat);else faceplate(a,style,c,glow[side],detail);
     }),p.bubble?clamp(Number(p.bubble)||1,1,2.25):1);
   });
   const id=p.gun||'pip',spec=catalog[id]||catalog.pip;
@@ -144,9 +148,14 @@ export function operator(m,p,t,show=false,detail=false) {
   const motion=gesture(id,inspect),lift=motion.lift;
   const cuff=id==='knife'?(bladeTints[p.blade]||bladeTints[0]):skins[p.skin]||c;
   const aim=show?-1.16:-.135+motion.yaw*.64,vertical=show?.23+breath*1.6:clamp(p.pitch,-.85,.85)+reloading*.54;
-  const center=show?[.088,chest-.17,-.379]:[.116,chest-.04+vertical*.28,-.428+Math.abs(vertical)*.056];
+  const center=show?[.088,chest-(shirt?.39:.17),-.379]:[.116,chest-.04+vertical*.28,-.428+Math.abs(vertical)*.056];
   const wrists=[];
-  m.local(...center,aim,vertical+.12*lift+.49*motion.pitch,show?-.12:motion.roll*.72,()=>{
+  if(fitting){
+    for(const k of [-1,1]){
+      wrists.push(m.transform(.355*k,chest-.58,-.139));
+      m.local(.355*k,chest-.58,-.139,0,0,0,()=>glove(m,k,cuff,0));
+    }
+  }else m.local(...center,aim,vertical+.12*lift+.49*motion.pitch,show?-.12:motion.roll*.72,()=>{
     if(spec.mag) emitter(m,id,skins[p.skin]||skins[0],reloading,false,detail,.93,inspect);
     else if(id==='core')core(m,t);
     else if(id==='knife') knifeArt(m,p.blade,cuff,inspect,p.state==='draw'?p.ticks/21:0);
@@ -165,6 +174,11 @@ export function operator(m,p,t,show=false,detail=false) {
     const shoulder=[.256*k,chest,-.064];
     const elbow=[.328*k,chest-.278,-(k===1?.17:.242)];
     arms.push([m.transform(...shoulder),m.transform(...elbow)]);
+    if(shirt){
+      m.bevel(...shoulder,.208,.211,.257,fabric[shirt],6,.55);
+      m.box(.352*k,chest-.032,-.057,.025,.04,.168,glow[side],3);
+      continue;
+    }
     m.bevel(...shoulder,.196,.201,.248,c,5,.55);
     m.bevel(shoulder[0]+.035*k,chest+.041,-.062,.177,.126,.213,plate,5,.46);
     m.box(.38*k,chest+.044,-.054,.012,.028,.097,glow[side],3);
@@ -172,7 +186,7 @@ export function operator(m,p,t,show=false,detail=false) {
   m.reset();
   arms.forEach(([a,b],i)=>{
     const wrist=wrists[i],mid=b.map((v,k)=>v*.39+wrist[k]*.61);
-    m.limb(a,b,.18,.126,cloth,6);
+    m.limb(a,b,.18,.126,shirt?fabric[shirt]:cloth,6);
     m.limb(b,wrist,.148,.094,dark,6);
     m.limb(b,mid,.167,.142,plate,5);
     m.limb(mid,mid.map((v,k)=>v*.8+wrist[k]*.2),.147,.144,cuff,4);
@@ -180,10 +194,11 @@ export function operator(m,p,t,show=false,detail=false) {
 }
 
 const hero=new Mesh();
-export function showcase(t,team,skin,aspect,agent=0) {
-  const z=-1.58;
+export function showcase(t,team,skin,aspect,agent=0,outfit={},turn=null) {
+  const fitting=turn!==null,portrait=fitting&&aspect<.96;
+  const z=portrait?-2.14:fitting?-1.87:-1.58;
   // Menu preview sits in camera space, separate from all gameplay geometry.
-  operator(hero.clear(),{x:aspect*.348,y:-1.18,z,yaw:Math.PI+.46+.076*Math.sin(t*.52),pitch:0,id:0,team,skin,agent,
+  operator(hero.clear(),{...clothing(outfit),fitting,x:portrait?0:aspect*(fitting?.46:.348),y:portrait?-.90:-1.18,z,yaw:Math.PI+(turn??(.46+.076*Math.sin(t*.52))),pitch:0,id:0,team,skin,agent,
     vx:0,vz:0,height:1.82,grounded:true,gun:team?'ion':'arc'},t,true,true);
   return hero;
 }

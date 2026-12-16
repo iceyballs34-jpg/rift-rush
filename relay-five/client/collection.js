@@ -1,6 +1,6 @@
-import {studio} from './studio.js?v=0ceccbcf95ab';
-import {wallet} from './wallet.js?v=0ceccbcf95ab';
-import {verify,soloRules} from './practice-tools.js?v=0ceccbcf95ab';
+import {studio} from './studio.js?v=5c571f528e30';
+import {wallet} from './wallet.js?v=5c571f528e30';
+import {verify,soloRules} from './practice-tools.js?v=5c571f528e30';
 
 const el=id=>document.getElementById(id);
 export function collection({apply=()=>{},state=()=>({})}={}){

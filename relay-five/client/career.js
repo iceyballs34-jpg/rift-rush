@@ -1,6 +1,6 @@
-// The public build has no accounts or central database. Keep career totals
+// Keep the local career record available offline and its lifetime totals
 // separate from currency so spending or granting points cannot change rank.
-import {reward} from '../shared/finishes.js?v=0ceccbcf95ab';
+import {reward} from '../shared/finishes.js?v=5c571f528e30';
 export const validTag=t=>typeof t==='string'&&/^[0-9a-f]{24}$/.test(t);
 const fields=['kills','deaths','assists','wins','played','streak','best'];
 export function stats(source={}){
@@ -47,6 +47,10 @@ export function career(store){
     if(s.tick<=last.tick||last.done)return false;
     last.tick=s.tick;
     let changed=false;
+    if(s.result||['kills','deaths','assists'].some(k=>s.me[k]>last[k])){
+      const recent=identity('You');
+      if(recent.played>=total.played&&recent.kills>=total.kills&&recent.assists>=total.assists&&recent.deaths>=total.deaths)total=recent;
+    }
     for(const key of ['kills','assists','deaths']){
       const n=s.me[key];
       if(Number.isSafeInteger(n)&&n>last[key]&&n<=150){

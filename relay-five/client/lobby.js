@@ -1,7 +1,7 @@
-import {maps,mapId,sites,walls,useMap} from '../shared/arena.js?v=0ceccbcf95ab';
-import {describe} from '../shared/party.js?v=0ceccbcf95ab';
-import {onlineMenu} from './online.js?v=0ceccbcf95ab';
-import {yard} from './yard.js?v=0ceccbcf95ab';
+import {maps,mapId,sites,walls,useMap} from '../shared/arena.js?v=5c571f528e30';
+import {describe} from '../shared/party.js?v=5c571f528e30';
+import {onlineMenu} from './online.js?v=5c571f528e30';
+import {yard} from './yard.js?v=5c571f528e30';
 const el=id=>document.getElementById(id);
 
 // Redraw the actual collision layout, including the two objective locations.
@@ -54,7 +54,7 @@ export function roomMenu({profile,play,onStart,onLeave,admin,social,leave,playin
     preference=i-1;
     for (const other of sides) other.setAttribute('aria-pressed',String(other===btn));
   });
-  const library=import('./rooms.js?v=0ceccbcf95ab');
+  const library=import('./rooms.js?v=5c571f528e30');
   async function share(button) {
     if(!room||automatic) return;
     const link=(await library).invitation(room.code,duel,party,size);

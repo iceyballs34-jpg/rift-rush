@@ -1,4 +1,4 @@
-import {wraps,knives,price,reward,validIndex,agents} from '../shared/finishes.js?v=0ceccbcf95ab';
+import {wraps,knives,price,reward,validIndex,agents,clothing} from '../shared/finishes.js?v=5c571f528e30';
 const key='relay-five.inventory.1';
 const types={skin:wraps,blade:knives};
 const natural=n=>Number.isSafeInteger(n)&&n>=0?Math.min(n,999999999):0;
@@ -21,7 +21,7 @@ export function wallet(storage) {
   const has=(kind,i)=>valid(kind,i)&&(starter[kind].includes(i)||
     (Array.isArray(data.owned)&&data.owned.includes(kind+i)));
   const selected=kind=>has(kind,data[kind])?data[kind]:(kind==='skin'?119:230);
-  const loadout=()=>({skin:selected('skin'),blade:selected('blade'),agent:validIndex(agents,data.agent??1)});
+  const loadout=()=>({...clothing(data),skin:selected('skin'),blade:selected('blade'),agent:validIndex(agents,data.agent??1)});
   const favorite=(kind,i)=>valid(kind,i)&&Array.isArray(data.stars)&&data.stars.includes(kind+i);
   const preset=n=>Number.isInteger(n)&&n>=0&&n<3&&Array.isArray(data.outfits)?data.outfits[n]:null;
   function grant(n){
@@ -34,6 +34,7 @@ export function wallet(storage) {
     has,selected,read,grant,
     loadout,favorite,
     get agent(){return loadout().agent;},
+    dress(hat,shirt){read();Object.assign(data,{hat:0,shirt:0},clothing({hat,shirt}));save();},
     operator(id){read();data.agent=validIndex(agents,id);save();},
     star(kind,i){
       read();
@@ -53,6 +54,7 @@ export function wallet(storage) {
       read();
       const kit=preset(n);
       if(!kit||!has('skin',kit.skin)||!has('blade',kit.blade))return false;
+      Object.assign(data,{hat:0,shirt:0},clothing(kit));
       data.skin=kit.skin;data.blade=kit.blade;data.agent=validIndex(agents,kit.agent);
       save();return true;
     },

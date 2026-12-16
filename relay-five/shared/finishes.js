@@ -67,4 +67,10 @@ for(const [j,model] of relicNames.entries()){
 export const bladeModel=id=>knives[id]?.[5]??id;
 export const price=200, reward=20;
 export const validIndex=(list,i)=>Number.isInteger(i)&&i>=0&&i<list.length?i:0;
-export const finish=p=>({skin:validIndex(wraps,p.skin),blade:validIndex(knives,p.blade),agent:validIndex(agents,p.agent)});
+export const hats=['Original','Cowboy','Midnight Stetson','Sunset cap','Frost beanie','Solar crown','Lilac bucket','Studio headphones'];
+export const shirts=['Original','Ben','Ben · Midnight','Varsity 05','Circuit','Checkerboard','Inferno','Pacific','Orbit'];
+export function clothing(p){
+  const hat=validIndex(hats,p.hat),shirt=validIndex(shirts,p.shirt);
+  return {...(hat?{hat}:{}),...(shirt?{shirt}:{})};
+}
+export const finish=p=>({...clothing(p),skin:validIndex(wraps,p.skin),blade:validIndex(knives,p.blade),agent:validIndex(agents,p.agent)});

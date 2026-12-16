@@ -620,3 +620,66 @@ html:not([data-local]) [data-friends]{display:none}
   #mapInfo small{display:none}
 }
 @media(max-height:440px) and (orientation:landscape){#skyBar{margin-top:4px}#skyBar button,#skyBar select{height:26px}}
+
+/* The decoded movie stays underneath the transparent WebGL operator. */
+#film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;
+  filter:brightness(.78) saturate(.95);transition:opacity .46s ease;pointer-events:none}
+#film.showFilm{opacity:1}
+#radio{position:absolute;right:5vw;bottom:2.6vh;display:flex;align-items:center;gap:5px;
+  width:min(43vw,504px);padding:8px 10px;background:#091421ed;border:1px solid #bedcff3d;
+  box-shadow:0 6px 24px #02081459;font:700 13px var(--mono)}
+#radio div{min-width:0;flex:1;padding:0 4px;line-height:1.25}
+#radio b,#radio small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#radio small{font-size:11px;color:#a2bdd7;margin-top:2px;text-transform:uppercase}
+#radio button{height:32px;min-width:26px;padding:0 5px;letter-spacing:0;white-space:nowrap}
+#radio button:hover{background:#ffffff14}
+#radio #pauseTrack{border-radius:50%;width:32px;background:#f6fbff;color:#0c1723;font:900 15px Arial}
+#soundTrack,#videoMode{font:700 12px var(--mono);color:var(--ice)}
+#videoMode{border:1px solid #bce2ff66;width:50px;color:white}
+#mixLevel{width:60px;accent-color:var(--hot);height:22px}
+#meters{display:flex;gap:2px;align-items:center;height:24px}
+#meters i{height:20px;width:3px;background:var(--hot);transform:scaleY(.33)}
+@keyframes levels{to{transform:scaleY(1)}}
+.spinning #meters i{animation:levels .62s ease-in-out infinite alternate}
+.spinning #meters i:nth-child(2){animation-duration:.31s}
+.spinning #meters i:nth-child(3){animation-delay:-.32s}
+.spinning #meters i:nth-child(4){animation-duration:.45s}
+#mapPicker{bottom:max(11vh,86px)}
+footer span:last-child{display:none}
+#wardrobe{margin:auto auto auto 6vw;width:min(38vw,410px);max-height:91dvh}
+#wardrobe::backdrop{background:linear-gradient(90deg,#08111fd9,transparent 69%)}
+#wardrobe label{display:block;margin:18px 0;font:700 14px var(--mono);color:#bad8f7}
+#wardrobe select,#wardrobe input{display:block;width:100%;margin-top:8px;accent-color:var(--hot)}
+#wardrobe small{display:block;color:#d4dfeb;margin-top:16px;font:14px Arial}
+#wardrobe .tabs{display:flex}
+#wardrobe .tabs button{flex:1}
+@media(max-width:1050px){#mixLevel{width:40px}#radio{width:46vw;gap:2px}#meters{display:none}}
+@media(max-width:880px) and (min-width:731px){#mixLevel{display:none}#radio{padding:7px 4px;right:3vw}#mapPicker{right:3vw}}
+@media(max-height:610px) and (orientation:landscape){
+  #mapPicker{bottom:70px}
+  #radio{bottom:9px}
+  #wardrobe{padding:14px 16px}
+  #wardrobe label{margin:7px 0}
+  #wardrobe small{display:none}
+  #wardrobe select{padding:5px}
+}
+@media(max-width:730px){
+  #radio{position:static;order:1;flex:none;align-self:center;width:min(100%,420px);margin:0 auto 14px;gap:2px;padding:7px}
+  #mapPicker{margin:0 auto;position:static}
+  #radio #mixLevel{width:38px}
+  #radio #soundTrack{font-size:11px}
+  #radio button{padding:0 3px}
+  #lobby{padding-bottom:36px}
+  header nav{row-gap:6px}
+}
+@media(max-aspect-ratio: 96/100){
+  #wardrobe{margin:auto auto 2dvh;width:min(94vw,470px);max-height:42dvh;padding:13px 15px}
+  #wardrobe::backdrop{background:linear-gradient(0deg,#04091695,transparent 55%)}
+  #wardrobe label{margin:6px 0}
+  #wardrobe select{padding:6px}
+  #wardrobe small{display:none}
+}
+@media(max-width:380px){#radio #mixLevel{display:none}}
+@media(prefers-reduced-motion:reduce){#radio #meters i{animation:none}#film{transition:none}}
+
+#socialList a{color:#73e6ff;font-weight:700;margin-left:.35rem}

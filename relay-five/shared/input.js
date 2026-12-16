@@ -1,4 +1,4 @@
-import {clamp,angle} from './arena.js?v=0ceccbcf95ab';
+import {clamp,angle} from './arena.js?v=5c571f528e30';
 export const neutral=p=>({yaw:p.yaw,pitch:p.pitch,forward:0,right:0,walk:false,duck:false,jump:false,
   fire:false,use:false,slot:0,action:''});
 const actions=new Set(['swap','inspect','zoom','reload','drop','pickup']);

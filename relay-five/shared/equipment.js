@@ -1,6 +1,6 @@
 // All tuning here is for fictional arena equipment, in game units and ticks.
-import {clamp,direction,along,walls,interval,crossesSmoke} from './arena.js?v=0ceccbcf95ab';
-import {hitboxes,speed,DUCK} from './movement.js?v=0ceccbcf95ab';
+import {clamp,direction,along,walls,interval,crossesSmoke} from './arena.js?v=5c571f528e30';
+import {hitboxes,speed,DUCK} from './movement.js?v=5c571f528e30';
 
 function emitter(name,group,price,slot,mag,damage,gap,spread,flux,auto=false) {
   return {name,group,price,slot,mag,damage,gap,spread,flux,auto,reload:slot===2?78:112};

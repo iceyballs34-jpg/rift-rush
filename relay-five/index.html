@@ -4,16 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Relay Five · Arena</title>
-  <link rel="stylesheet" href="./client/style.css?v=0ceccbcf95ab">
-  <link rel="icon" href="./client/mark.svg?v=0ceccbcf95ab">
+  <link rel="stylesheet" href="./client/style.css?v=5c571f528e30">
+  <link rel="icon" href="./client/mark.svg?v=5c571f528e30">
 </head>
 <body>
+  <video id="film" playsinline muted preload="auto" disablepictureinpicture aria-hidden="true"></video>
   <canvas id="world"></canvas>
   <main id="lobby">
     <header>
-      <div class="brand"><img src="./client/mark.svg?v=0ceccbcf95ab" alt=""> R5 <span>/</span> EQUINOX</div>
+      <div class="brand"><img src="./client/mark.svg?v=5c571f528e30" alt=""> R5 <span>/</span> AIRPLAY</div>
       <nav>
         <button id="settingsButton" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 6h8m4 0h6M3 12h2m4 0h12M3 18h11m4 0h3"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg></button>
+        <button id="openWardrobe">Style</button>
         <button data-friends class="friends">Friends</button>
         <button id="openCloset"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 4-5h10l4 5-9 13ZM3 8h18M7 3l5 18 5-18"/></svg> Skins <b id="balance">0 PT</b></button>
         <button id="help">Controls <kbd>H</kbd></button>
@@ -55,13 +57,31 @@
         </div>
       </div>
     </section>
+    <section id="radio" aria-label="Lobby music">
+      <span id="meters" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div aria-live="polite"><b id="nowPlaying"></b><small id="artist"></small></div>
+      <button id="prevTrack" aria-label="Previous video">◀❙</button>
+      <button id="pauseTrack" aria-label="Pause video">Ⅱ</button>
+      <button id="nextTrack" aria-label="Next video">❙▶</button>
+      <button id="soundTrack" aria-label="Enable music">Sound off</button>
+      <input id="mixLevel" aria-label="Music volume" type="range" min="0" max="100" value="32">
+      <button id="videoMode">Map</button>
+    </section>
     <footer><span><i></i> <span id="arenaLabel">SWITCHYARD</span></span><span>60 HZ &nbsp; • &nbsp; 1V1 – 5V5</span></footer>
   </main>
+  <dialog id="wardrobe" class="drawer" aria-label="Operator style">
+    <div class="heading">Style <button id="dressDone" class="exit">Done ×</button></div>
+    <label>Headwear<select id="hatList"></select></label>
+    <label>Shirt<select id="teeList"></select></label>
+    <label>Turn operator<input id="turnPilot" type="range" min="-180" max="180" value="0"></label>
+    <div class="tabs"><button id="randomDress">Shuffle</button><button id="resetDress">Original</button></div>
+    <small>Equipped instantly · Free for every operator</small>
+  </dialog>
   <dialog id="social" class="drawer" aria-label="Friends and career">
     <div class="heading">Player hub <button id="socialClose" class="exit">Close ×</button></div>
-    <div class="tabs"><button data-view="online">Online</button><button data-view="friends">Friends</button><button data-view="profile">Me</button><button data-view="rank">Leaders</button></div>
+    <div class="tabs"><button data-view="online">Online</button><button data-view="friends">Friends</button><button data-view="profile">Me</button><button data-view="rank">Global</button></div>
     <p id="socialHint" role="status"></p><div id="socialList"></div>
-    <p class="fine">Your alias and career totals are shared while online. Profiles and friends are saved in this browser. Rankings use self-reported stats from players you’ve seen. Invites work while both players are online.</p>
+    <p class="fine">Your generated alias and self-reported career stats appear on the public leaderboard. Friends and cosmetics save in this browser. Both players must be online for invites.</p>
   </dialog>
   <dialog id="onlinePanel"  class="drawer" aria-label="Online only">
     <div class="heading">Online only <button class="exit" id="leaveOnline">Close ×</button></div>
@@ -282,12 +302,13 @@
       <div class="pause"><strong>Match menu</strong>
         <div id="roomDetails" hidden><span id="inGameCode"></span><button id="copyAgain">Copy link</button></div>
         <button id="resume">RESUME</button><button id="options">CONTROLS</button>
+        <button id="openWardrobe">Style</button>
         <button data-friends class="friends">Friends &amp; leaders</button>
         <button id="matchSettings">SETTINGS</button><button id="matchAdmin" hidden>ADMIN PANEL</button>
         <button id="leave">LEAVE MATCH</button>
       </div>
     </div>
   </section>
-  <script type="module" src="./client/play.js?v=0ceccbcf95ab"></script>
+  <script type="module" src="./client/play.js?v=5c571f528e30"></script>
 </body>
 </html>

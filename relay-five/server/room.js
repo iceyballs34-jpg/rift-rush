@@ -1,10 +1,10 @@
-import {partyRules} from '../shared/party.js?v=0ceccbcf95ab';
-import {finish} from '../shared/finishes.js?v=0ceccbcf95ab';
+import {partyRules} from '../shared/party.js?v=5c571f528e30';
+import {finish} from '../shared/finishes.js?v=5c571f528e30';
 // The same fixed-tick rules as the dedicated server, hosted by one browser.
 // Only sanitized player commands enter the simulation. Joining never respawns a seat.
-import {game,tick,snapshot} from './game.js?v=0ceccbcf95ab';
-import {names,purchase} from './rounds.js?v=0ceccbcf95ab';
-import {sanitize,neutral} from '../shared/input.js?v=0ceccbcf95ab';
+import {game,tick,snapshot} from './game.js?v=5c571f528e30';
+import {names,purchase} from './rounds.js?v=5c571f528e30';
+import {sanitize,neutral} from '../shared/input.js?v=5c571f528e30';
 
 export const VERSION=8;
 export class Room {
@@ -27,7 +27,7 @@ export class Room {
     const name=String(join.name||'').replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,14)||'Pilot';
     const duplicate=this.g.players.some(t=>!t.bot&&t.name===name);
     Object.assign(p,{name:duplicate?name.slice(0,11)+'-'+(p.id+1):name,
-      bot:false,tag:typeof join.tag==="string"&&/^[a-f0-9]{24}$/.test(join.tag)?join.tag:null,...finish(join),brain:{},ping:0});
+      bot:false,tag:typeof join.tag==="string"&&/^[a-f0-9]{24}$/.test(join.tag)?join.tag:null,hat:0,shirt:0,...finish(join),brain:{},ping:0});
     this.seats.set(key,{p,send,ack:0,lastSeq:0,queue:[],silence:0});
     if(key==='host'&&this.party) this.configure({});
     else this.roster();

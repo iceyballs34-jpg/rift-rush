@@ -1,6 +1,6 @@
-import {passbook,publicEndpoint} from './relay.js?v=0ceccbcf95ab';
-import {validTag,stats} from './career.js?v=0ceccbcf95ab';
-import {validCode} from './codes.js?v=0ceccbcf95ab';
+import {passbook,publicEndpoint} from './relay.js?v=5c571f528e30';
+import {validTag,stats} from './career.js?v=5c571f528e30';
+import {validCode} from './codes.js?v=5c571f528e30';
 
 // Presence contains a session public key, queue state and a pseudonymous
 // profile. Room codes are exchanged separately in encrypted packets.
@@ -27,6 +27,7 @@ export function nextGroup(players,mode) {
 export function directory({draw,match,social,channel='v8',Socket=WebSocket,now=Date.now}) {
   const others=new Map();
   let book,me,ws,connected=false,stopped=false,retry,timer,lastSent=0;
+  let opening=0,generation=0;
   let forming,signature='',stable=0,attempt=0,reading=false,lastReply=0,pendingHello=false;
   const roster=()=>[me,...others.values()];
   function render(){
@@ -107,7 +108,10 @@ export function directory({draw,match,social,channel='v8',Socket=WebSocket,now=D
     }
   }
   function step() {
-    if(!connected) return;
+    if(!connected){
+      if(opening&&now()-opening>12000)resume();
+      return;
+    }
     const time=now(),waiting=modes.includes(me.mode);
     for(const [id,p] of others) if(time-p.seen>(modes.includes(p.mode)?12000:25000)) others.delete(id);
     if(pendingHello&&time-lastReply>=700){lastReply=time;announce();}
@@ -127,16 +131,32 @@ export function directory({draw,match,social,channel='v8',Socket=WebSocket,now=D
   }
   function open(){
     if(stopped) return;
+    const epoch=++generation;
+    opening=now();clearTimeout(retry);
     const reconnect=()=>{
-      connected=false;others.clear();signature='';render();
+      if(epoch!==generation||stopped)return;
+      opening=0;connected=false;others.clear();signature='';render();
       if(!stopped) retry=setTimeout(open,5000);
     };
     try {ws=new Socket(publicEndpoint(channel));} catch {reconnect();return;}
-    ws.binaryType='arraybuffer';
-    ws.onopen=()=>{connected=true;announce(true);render();};
-    ws.onmessage=e=>receive(e.data);
-    ws.onclose=reconnect;
-    ws.onerror=()=>ws.close();
+    const socket=ws;
+    socket.binaryType='arraybuffer';
+    socket.onopen=()=>{
+      if(epoch!==generation||stopped)return socket.close();
+      opening=0;connected=true;announce(true);render();
+    };
+    socket.onmessage=e=>{if(epoch===generation)receive(e.data);};
+    socket.onclose=reconnect;
+    socket.onerror=()=>socket.close();
+  }
+  // Preserve the queue ticket and session key when a device comes back online.
+  function resume(){
+    if(stopped||!me)return;
+    if(connected&&ws?.readyState===1&&ws.bufferedAmount<16384){
+      step();announce(true);return;
+    }
+    generation++;ws?.close();connected=false;
+    open();
   }
   passbook().then(b=>{
     if(stopped) return;
@@ -152,7 +172,7 @@ export function directory({draw,match,social,channel='v8',Socket=WebSocket,now=D
       send({id:me.id,to,payload,direct:true});return true;
     }catch{return false;}
   }
-  return {state,step,direct,announce,close(){
+  return {state,step,direct,announce,resume,close(){
     stopped=true;attempt++;
     if(connected) send({id:me.id,mode:'bye'});
     clearTimeout(retry);clearInterval(timer);ws?.close();connected=false;

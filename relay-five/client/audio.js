@@ -1,4 +1,4 @@
-import {distance,clamp} from '../shared/arena.js?v=0ceccbcf95ab';
+import {distance,clamp} from '../shared/arena.js?v=5c571f528e30';
 let context,bus,level=.38;
 export function enableAudio() {
   if (!window.AudioContext) return;

@@ -1,4 +1,4 @@
-import {partyRules} from '../shared/party.js?v=0ceccbcf95ab';
+import {partyRules} from '../shared/party.js?v=5c571f528e30';
 export const soloRules=(p,options)=>partyRules(p,options,false);
 
 // Local UI lock only. No credentials or verifier cross the game transport.
