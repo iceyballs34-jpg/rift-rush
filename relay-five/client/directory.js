@@ -1,6 +1,6 @@
-import {passbook,publicEndpoint} from './relay.js?v=4c0c9f4e1a61';
-import {validTag,stats} from './career.js?v=4c0c9f4e1a61';
-import {validCode} from './codes.js?v=4c0c9f4e1a61';
+import {passbook,publicEndpoint} from './relay.js?v=4f409344160e';
+import {validTag,stats} from './career.js?v=4f409344160e';
+import {validCode} from './codes.js?v=4f409344160e';
 
 // Presence contains a session public key, queue state and a pseudonymous
 // profile. Room codes are exchanged separately in encrypted packets.

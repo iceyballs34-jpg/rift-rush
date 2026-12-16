@@ -1,8 +1,8 @@
 // Procedural set dressing. Playable volumes come exclusively from shared/arena.
 // Background structures are placed outside the bounds of both court sizes.
-import {walls,sites,mapId,duelMap} from '../shared/arena.js?v=4c0c9f4e1a61';
-import {frontierColors,structure,horizon,drift} from './frontiers.js?v=4c0c9f4e1a61';
-import {Mesh} from './mesh.js?v=4c0c9f4e1a61';
+import {walls,sites,mapId,duelMap} from '../shared/arena.js?v=4f409344160e';
+import {frontierColors,structure,horizon,drift} from './frontiers.js?v=4f409344160e';
+import {Mesh} from './mesh.js?v=4f409344160e';
 
 const midnight='#172039',brass='#ffc470',red='#ca3635',ink='#0c1427',pink='#ff4bac',
   ice='#64faff',white='#ebffff',sea='#247588',pearl='#a1d4d8',tau=2*Math.PI;

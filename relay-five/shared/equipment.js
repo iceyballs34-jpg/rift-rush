@@ -1,6 +1,6 @@
 // All tuning here is for fictional arena equipment, in game units and ticks.
-import {clamp,direction,along,walls,interval,crossesSmoke} from './arena.js?v=4c0c9f4e1a61';
-import {hitboxes,speed,DUCK} from './movement.js?v=4c0c9f4e1a61';
+import {clamp,direction,along,walls,interval,crossesSmoke} from './arena.js?v=4f409344160e';
+import {hitboxes,speed,DUCK} from './movement.js?v=4f409344160e';
 
 function emitter(name,group,price,slot,mag,damage,gap,spread,flux,auto=false) {
   return {name,group,price,slot,mag,damage,gap,spread,flux,auto,reload:slot===2?78:112};
@@ -56,7 +56,7 @@ export const newKit = (side=0) => ({inv:[null,null,item(lockers[side][0]),item('
   util:[],armor:0,helmet:false,kit:false});
 export function ready(p) {
   Object.assign(p,{slot:p.inv[1]?1:2,previous:3,zoom:0,state:'idle',ticks:0,
-    delay:0,chain:0,burstLeft:0,since:100,pressed:false});
+    delay:0,tapQueue:0,chain:0,burstLeft:0,since:100,pressed:false});
 }
 export function equip(p,n) {
   if (!p.inv[n]) return;
@@ -68,7 +68,7 @@ export function equip(p,n) {
     p.previous=p.slot;
     p.slot=n;
   }
-  p.state='draw'; p.ticks=n===3?21:17;
+  p.state='draw'; p.tapQueue=0; p.ticks=n===3?21:17;
   p.zoom=0; p.chain=0; p.burstLeft=0;
 }
 export function removeHeld(p) {
@@ -110,6 +110,7 @@ export function act(p,c) {
   const edge=c.fire&&!p.pressed;
   if (!c.gap) p.pressed=c.fire;
   if (p.delay>0) p.delay--;
+  if(c.action||c.use||c.slot||c.gap||c.blockFire)p.tapQueue=0;
   if (++p.since>15) p.chain=0;
   if (p.ticks>0 && --p.ticks===0) {
     if (p.state==='reload') {
@@ -132,7 +133,14 @@ export function act(p,c) {
     p.state='reload'; p.ticks=spec.reload; p.zoom=0; p.burstLeft=0; return;
   }
   if (c.use) p.burstLeft=0;
-  if (p.delay || !(edge||(spec.auto&&c.fire)||p.burstLeft) || p.slot===5) return;
+  // Save one early press for up to 50 ms. It can never advance the clock,
+  // survive a switch or turn a held button into repeated semi-auto shots.
+  if(!p.bot&&edge&&spec.mag&&!spec.auto&&!spec.burst&&h.ammo&&p.delay>0&&p.delay<=3&&!c.use&&!c.action)
+    p.tapQueue=p.delay+1;
+  const buffered=p.tapQueue>0;
+  if(buffered)p.tapQueue--;
+  if (p.delay || !(edge||buffered||(spec.auto&&c.fire)||p.burstLeft) || p.slot===5) return;
+  p.tapQueue=0;
   if (p.slot===4) {
     removeHeld(p); p.delay=24;
     return {type:'throw',id};

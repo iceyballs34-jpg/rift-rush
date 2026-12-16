@@ -1,7 +1,7 @@
-import {dressFrame,revealFrame} from './frames.js?v=4c0c9f4e1a61';
-import {wraps,knives} from '../shared/finishes.js?v=4c0c9f4e1a61';
-import {Mesh} from './mesh.js?v=4c0c9f4e1a61';
-import {catalog} from '../shared/equipment.js?v=4c0c9f4e1a61';
+import {dressFrame,revealFrame} from './frames.js?v=4f409344160e';
+import {wraps,knives} from '../shared/finishes.js?v=4f409344160e';
+import {Mesh} from './mesh.js?v=4f409344160e';
+import {catalog} from '../shared/equipment.js?v=4f409344160e';
 
 // Art dimensions for the fictional equipment. The same mesh is used for the
 // first person view, the opponent's hands, the lobby and dropped pickups.
@@ -178,7 +178,7 @@ function build(id,c,detail) {
   }
   return m;
 }
-export function emitter(m,id,c,reload=0,flash=false,detail=true,scale=1,u=0,style='cinematic',energy=.85) {
+export function emitter(m,id,c,reload=0,flash=false,detail=true,scale=1,u=0,style='cinematic',energy=.85,charge=null) {
   if(!Object.hasOwn(designs,id)) return;
   const key=id+':'+(c.coat??c)+':'+detail;
   // A bounded LRU prevents scrolling through the catalog from retaining
@@ -189,6 +189,14 @@ export function emitter(m,id,c,reload=0,flash=false,detail=true,scale=1,u=0,styl
   if(cache.size>=24)cache.delete(cache.keys().next().value);
   cache.set(key,mesh);
   m.stamp(mesh,scale);
+  // The rear display is live, while the expensive mesh stays cached.
+  if(charge!==null){
+    const end=.28*sizeOf(id),small=catalog[id].slot===2;
+    const step=small?.009:.012;
+    m.bevel(0,.026,end+.028,step*5.82,.026,.008,ink,5,.24);
+    for(let i=0;i<5;i++)m.box(step*(i-2),.026,end+.033,step*.73,.012,.002,
+      charge>i/5?(charge<=.2?'#ff7648':light):'#263749',charge>i/5?3:6);
+  }
   if(detail&&u>0)revealFrame(m,id,sizeOf(id),scale,u,style,energy);
   if(catalog[id].slot===1&&id!=='surge') {
     m.local(0,(-.142-reload*.245)*scale,-.088*scale,0,-.16,0,()=>{
@@ -241,8 +249,8 @@ export function glove(m,side,c,flex=0) {
   for(let i=0;i<3;i++)m.local(side*.067,.006,.024-i*.024,0,.36,0,()=>m.box(0,0,0,.005,.038,.01,c,4));
   coatTrim(m,first,c);
 }
-export function sleeve(m,a,b,c) {
-  m.limb(a,b,.097,.168,graphite,6);
+export function sleeve(m,a,b,c,look) {
+  m.limb(a,b,.097,.168,look?.base||graphite,6);
   const at=t=>a.map((v,i)=>v+t*(b[i]-v));
   m.limb(at(.09),at(.35),.128,.147,ink,6);
   // Sample the same wrap on the wide bracer in wrist-relative coordinates.
@@ -254,6 +262,8 @@ export function sleeve(m,a,b,c) {
   });
   m.limb(at(.21),at(.25),.15,.152,graphite,5);
   m.limb(at(.34),at(.42),.154,.16,dark,5);
-  m.limb(at(.52),at(.75),.165,.172,dark,5);
-  m.limb(at(.62),at(.643),.172,.174,c,4);
+  m.limb(at(.47),at(.81),.165,.183,look?.panel||dark,6);
+  m.limb(at(.57),at(.676),.177,.182,look?.trim||c,look?6:4);
+  for(const t of [.51,.72])m.limb(at(t),at(t+.029),.169+.024*t,.17+.024*t,look?.base||graphite,6);
+  if(look?.designer)m.limb(at(.835),at(.988),.185,.191,look.base,6);
 }

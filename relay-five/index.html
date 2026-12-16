@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Relay Five · Arena</title>
-  <link rel="stylesheet" href="./client/style.css?v=4c0c9f4e1a61">
-  <link rel="icon" href="./client/mark.svg?v=4c0c9f4e1a61">
+  <link rel="stylesheet" href="./client/style.css?v=4f409344160e">
+  <link rel="icon" href="./client/mark.svg?v=4f409344160e">
 </head>
 <body>
   <video id="film" playsinline muted preload="auto" disablepictureinpicture aria-hidden="true"></video>
   <canvas id="world"></canvas>
   <main id="lobby" class="cinema">
     <header>
-      <div class="brand"><img src="./client/mark.svg?v=4c0c9f4e1a61" alt=""> R5 <span>/</span> AIRPLAY</div>
+      <div class="brand"><img src="./client/mark.svg?v=4f409344160e" alt=""> R5 <span>/</span> AIRPLAY</div>
       <nav>
         <button id="settingsButton" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 6h8m4 0h6M3 12h2m4 0h12M3 18h11m4 0h3"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg></button>
         <button id="openWardrobe">Style</button>
@@ -63,7 +63,7 @@
     </section>
     <section id="radio" aria-label="Lobby music">
       <span id="meters" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <div aria-live="polite"><b id="nowPlaying"></b><small id="artist"></small></div>
+      <button type="button" id="pickTrack" aria-haspopup="dialog" title="Choose music video"><b aria-live="polite" id="nowPlaying"></b><small id="artist"></small></button>
       <button id="prevTrack" aria-label="Previous video">◀❙</button>
       <button id="pauseTrack" aria-label="Pause video">Ⅱ</button>
       <button id="nextTrack" aria-label="Next video">❙▶</button>
@@ -71,6 +71,10 @@
       <input id="mixLevel" aria-label="Music volume" type="range" min="0" max="100" value="32">
       <button id="videoMode" aria-controls="mapPicker pilotChoice" aria-expanded="false">Map</button>
     </section>
+    <dialog id="playlist" aria-labelledby="playlistTitle">
+      <form method="dialog"><strong id="playlistTitle">RELAY RADIO</strong><button aria-label="Close playlist">✕</button></form>
+      <section id="trackList" aria-label="Choose music video"></section>
+    </dialog>
     <footer><span><i></i> <span id="arenaLabel">SWITCHYARD</span></span><span>60 HZ &nbsp; • &nbsp; 1V1 – 5V5</span></footer>
   </main>
   <dialog id="wardrobe" aria-label="Clothing shop">
@@ -90,7 +94,7 @@
         <select id="closetFilter" aria-label="Availability">
           <option value="all">All items</option><option value="free">Free</option>
           <option value="locked">For sale</option><option value="owned">Owned</option>
-          <option value="star">Favorites</option>
+          <option value="designer">Designer</option><option value="star">Favorites</option>
         </select>
       </div>
       <div id="railItems" aria-label="Clothing"></div>
@@ -145,7 +149,7 @@
       <div class="filterBar">
         <input id="findSkin" type="search" placeholder="Search skins" aria-label="Search skins" maxlength="50" autocomplete="off">
         <select id="skinLine" aria-label="Pattern or model"></select>
-        <select id="scopeList" aria-label="Collection filter"><option value="all">All</option><option value="owned">Owned</option><option value="star">Favorites</option><option value="locked">Locked</option></select>
+        <select id="scopeList" aria-label="Collection filter"><option value="all">All</option><option value="owned">Owned</option><option value="designer">Designer</option><option value="star">Favorites</option><option value="locked">Locked</option></select>
       </div>
       <div id="swatches" aria-label="Finishes"></div>
       <div id="pages">
@@ -310,7 +314,7 @@
     <div id="medal" hidden><span id="medalCount"></span><b id="medalText"></b></div>
     <div id="bank"></div><div id="earned" hidden></div><div id="top"></div><div id="feed"></div>
     <div id="scope" hidden></div><div id="reticle"><i></i><b></b></div>
-    <div id="marker" hidden>╳</div><div id="hurt"></div>
+    <div id="marker" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="hurt"></div>
     <div id="message"></div>
     <div id="health"></div><div id="kit"></div>
     <div id="prompt"></div><div id="progress" hidden><i></i></div>
@@ -347,6 +351,6 @@
       </div>
     </div>
   </section>
-  <script type="module" src="./client/play.js?v=4c0c9f4e1a61"></script>
+  <script type="module" src="./client/play.js?v=4f409344160e"></script>
 </body>
 </html>

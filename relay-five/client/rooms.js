@@ -1,9 +1,9 @@
-import {validCode,cleanCode} from './codes.js?v=4c0c9f4e1a61';
+import {validCode,cleanCode} from './codes.js?v=4f409344160e';
 export {validCode};
-import {backup,route} from './relay.js?v=4c0c9f4e1a61';
-import {Room,VERSION} from '../server/room.js?v=4c0c9f4e1a61';
-import {maps} from '../shared/arena.js?v=4c0c9f4e1a61';
-import {catalog} from '../shared/equipment.js?v=4c0c9f4e1a61';
+import {backup,route} from './relay.js?v=4f409344160e';
+import {Room,VERSION} from '../server/room.js?v=4f409344160e';
+import {maps} from '../shared/arena.js?v=4f409344160e';
+import {catalog} from '../shared/equipment.js?v=4f409344160e';
 
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const token=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>alphabet[v%32]).join('');
@@ -59,7 +59,7 @@ let loaded;
 function library() {
   if (!loaded) loaded=new Promise((resolve,reject)=>{
     const el=document.createElement('script');
-    el.src=new URL('../vendor/peerjs.min.js?v=4c0c9f4e1a61',import.meta.url).href;
+    el.src=new URL('../vendor/peerjs.min.js?v=4f409344160e',import.meta.url).href;
     el.onload=()=>window.Peer?resolve(window.Peer):reject(Error('WebRTC unavailable'));
     el.onerror=()=>reject(Error('Peer library unavailable'));
     document.head.append(el);

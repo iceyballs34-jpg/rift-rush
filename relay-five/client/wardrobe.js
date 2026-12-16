@@ -1,13 +1,13 @@
-import {apparel} from '../shared/apparel.js?v=4c0c9f4e1a61';
-import {showcase} from './operator.js?v=4c0c9f4e1a61';
-import {picture} from './cloth-card.js?v=4c0c9f4e1a61';
+import {apparel} from '../shared/apparel.js?v=4f409344160e';
+import {showcase} from './operator.js?v=4f409344160e';
+import {picture} from './cloth-card.js?v=4f409344160e';
 
 const items=Object.values(apparel).flat().filter(o=>o.id);
 const free=items.filter(o=>!o.price).length;
 const byDept={};
 for(const [kind,rows] of Object.entries(apparel)){
   // A mix of silhouettes on page one, then the originals and other colors.
-  const first=new Set();
+  const first=new Set(rows.filter(o=>o.designer&&!o.price));
   for(let cut=0;cut<20;cut++){
     const family=rows.filter(o=>o.cut===cut);
     first.add(cut%2?family[(cut*7+6)%family.length]:family.find(o=>!o.price));
@@ -18,6 +18,7 @@ export function findClothes(kind,bag,text='',family='',scope='all'){
   const words=text.toLowerCase().trim().split(/\s+/);
   return byDept[kind].filter(o=>{
     if(family&&o.family!==family)return false;
+    if(scope==='designer'&&!o.designer)return false;
     if(scope==='free'&&o.price)return false;
     if(scope==='star'&&!bag.favorite(kind,o.id))return false;
     if(scope==='owned'&&!bag.has(kind,o.id))return false;
@@ -66,7 +67,7 @@ export function wardrobe(bag,update){
     buy.disabled=active||(!owned&&bag.coins<price);
     buy.textContent=active?'Equipped':owned?'Equip':bag.coins>=price?'Buy & equip · '+price+' PT':'Need '+(price-bag.coins)+' more PT';
     note.textContent=message||(!bag.persistent?'Temporary session · storage unavailable':
-      owned?'Saved in this browser':'Preview only · Earn 20 PT per kill');
+      owned&&selected.designer?'Fan design · Saved in this browser':owned?'Saved in this browser':'Preview only · Earn 20 PT per kill');
   }
   function draw(message=''){
     const start=page*size(),last=Math.min(rows.length,start+size());
@@ -87,7 +88,7 @@ export function wardrobe(bag,update){
     page=Math.floor(Math.max(0,rows.indexOf(selected))/size());draw(message);
   }
   function department(dept,showWorn=false){
-    kind=dept;query.value='';scope.value='all';
+    kind=dept;query.value='';if(showWorn||scope.value!=='designer')scope.value='all';
     family.replaceChildren(new Option('All models',''));
     for(const name of new Set(apparel[kind].slice(1).map(o=>o.family)))family.add(new Option(name,name));
     for(const b of tabs)b.setAttribute('aria-pressed',String(b.dataset.dept===kind));

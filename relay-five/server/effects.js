@@ -1,7 +1,7 @@
-import {HZ,DT,distance,dot,clamp,clear,direction,point,along,contains,walls,overlaps} from '../shared/arena.js?v=4c0c9f4e1a61';
-import {eye} from '../shared/movement.js?v=4c0c9f4e1a61';
-import {newKit,ready,catalog} from '../shared/equipment.js?v=4c0c9f4e1a61';
-import {credit} from './rounds.js?v=4c0c9f4e1a61';
+import {HZ,DT,distance,dot,clamp,clear,direction,point,along,contains,walls,overlaps} from '../shared/arena.js?v=4f409344160e';
+import {eye} from '../shared/movement.js?v=4f409344160e';
+import {newKit,ready,catalog} from '../shared/equipment.js?v=4f409344160e';
+import {credit} from './rounds.js?v=4f409344160e';
 
 export function damage(g,p,source,id,amount,info={}) {
   if (!p?.alive || (source.team===p.team&&source!==p)) return;
@@ -12,7 +12,7 @@ export function damage(g,p,source,id,amount,info={}) {
   }
   p.hp=Math.max(0,p.hp-amount);
   p.damageBy[source.id]=(p.damageBy[source.id]||0)+amount;
-  g.events.push({type:'hit',by:source.id,target:p.id,head});
+  g.events.push({type:'hit',by:source.id,target:p.id,head,finish:p.hp===0});
   if (p.hp>0) return;
   p.deaths++; p.alive=false;p.work=0;p.task='';
   if (source!==p) {

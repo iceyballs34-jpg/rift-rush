@@ -1,14 +1,15 @@
-import {hatArt,shirtArt,fabric} from './clothes.js?v=4c0c9f4e1a61';
-import {clothing} from '../shared/finishes.js?v=4c0c9f4e1a61';
-import {core} from './core.js?v=4c0c9f4e1a61';
-import {gesture} from './inspect.js?v=4c0c9f4e1a61';
-import {faceplate,harness} from './suits.js?v=4c0c9f4e1a61';
-import {knifeArt} from './knives.js?v=4c0c9f4e1a61';
-import {Mesh} from './mesh.js?v=4c0c9f4e1a61';
-import {speed} from '../shared/movement.js?v=4c0c9f4e1a61';
-import {clamp} from '../shared/arena.js?v=4c0c9f4e1a61';
-import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=4c0c9f4e1a61';
-import {emitter,glove,skins,bladeTints} from './gear-art.js?v=4c0c9f4e1a61';
+import {apparel} from '../shared/apparel.js?v=4f409344160e';
+import {hatArt,shirtArt,fabric} from './clothes.js?v=4f409344160e';
+import {clothing} from '../shared/finishes.js?v=4f409344160e';
+import {core} from './core.js?v=4f409344160e';
+import {gesture} from './inspect.js?v=4f409344160e';
+import {faceplate,harness} from './suits.js?v=4f409344160e';
+import {knifeArt} from './knives.js?v=4f409344160e';
+import {Mesh} from './mesh.js?v=4f409344160e';
+import {speed} from '../shared/movement.js?v=4f409344160e';
+import {clamp} from '../shared/arena.js?v=4f409344160e';
+import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=4f409344160e';
+import {emitter,glove,skins,bladeTints} from './gear-art.js?v=4f409344160e';
 
 const dark='#121c29',cloth='#253244',plate='#485b73',edge='#728499',black='#080f19';
 const trim=['#ff6125','#13c6e7'], glow=['#ffd780','#93ffff'];
@@ -31,6 +32,16 @@ function helmet(m,side,detail) {
   m.loft(0,0,-.04,[[.049,.362,.346],[.076,.36,.35],[.092,.341,.315]],c,4);
   m.loft(0,0,-.117,[[-.062,.252,.122,-.014],[-.015,.325,.177],[.058,.342,.193]],black,5,'y',.43);
   m.loft(0,0,-.142,[[-.044,.248,.123],[.01,.32,.161],[.048,.309,.164]],side?'#118cc3':'#ed5915',7,'y',.53);
+  if(detail){
+    // Visor seal and the two thin reflected light strips in the curved glass.
+    m.loft(0,0,-.139,[[.04,.305,.168],[.05,.317,.18],[.057,.312,.164]],edge,5,'y',.52);
+    m.box(.025,.031,-.224,.102,.004,.004,side?'#b9f5ff':'#ffdaa7',3);
+    m.box(-.058,.031,-.224,.038,.004,.004,light,3);
+    for(const s of [-1,1])m.local(s*.118,.008,-.201,-s*.54,0,0,()=>{
+      m.bevel(0,0,0,.039,.063,.018,black,5,.3);
+      for(let j=0;j<3;j++)m.box(0,.013*(j-1),-.01,.024,.005,.003,c,3);
+    });
+  }
   m.loft(0,0,-.12,[[-.167,.14,.134],[-.12,.208,.165],[-.063,.157,.144],[-.032,.074,.161]],plate,5);
   m.bevel(0,-.109,-.204,.109,.073,.03,black,5,.58);
   for(let i=0;i<3;i++) m.box(0,-.126+.018*i,-.222,.071-.009*i,.006,.006,edge,5);
@@ -98,6 +109,7 @@ export function operator(m,p,t,show=false,detail=false) {
   const side=p.team,c=trim[side],run=clamp(speed(p)/5.9,0,1);
   const style=Number.isInteger(p.agent)&&p.agent>=0&&p.agent<12?p.agent:0;
   const {hat=0,shirt=0}=clothing(p),fitting=p.fitting===true;
+  const look=apparel.shirt[shirt];
   const phase=(p.travel||0)*2.56+p.id*Math.PI/5;
   const crouch=clamp((1.82-p.height)/.64,0,1);
   const breath=.006*Math.sin(t*2.5+p.id);
@@ -118,12 +130,31 @@ export function operator(m,p,t,show=false,detail=false) {
     const ankle=[x,lift+.119,z];
     m.limb([k*.124,hip+.063,0],knee,.237,.181,cloth,6);
     m.limb(knee,ankle,.188,.133,plate,6);
+    if(detail){
+      const thigh=[k*.124,hip+.063,0];
+      const leg=t=>thigh.map((v,i)=>v+(knee[i]-v)*t);
+      m.limb(leg(.44),leg(.54),.229,.224,black,6);
+      const pocket=leg(.36);pocket[0]+=.092*k;
+      m.bevel(...pocket,.088,.155,.184,dark,6,.39);
+      m.bevel(pocket[0]+k*.036,pocket[1]+.035,pocket[2],.032,.05,.177,plate,5);
+      for(const j of [.3,.64]){
+        const at=t=>knee.map((v,i)=>v+(ankle[i]-v)*t);
+        m.limb(at(j),at(j+.079),.186-j*.04,.183-j*.04,dark,6);
+      }
+    }
     m.bevel(knee[0],knee[1],knee[2]-.067,.165,.174,.112,dark,5,.48);
     m.box(knee[0],knee[1]+.031,knee[2]-.126,.081,.021,.012,c,4);
     m.local(x,lift+.085,z,-k*.11,-lift*1.4,0,()=>{
       m.bevel(0,0,-.043,.176,.144,.306,dark,6,.43);
       m.bevel(0,-.058,-.043,.184,.053,.31,black,5);
       m.bevel(0,.06,0,.165,.084,.16,cloth,6);
+      if(detail){
+        const lace=look?.trim||edge;
+        m.bevel(0,-.03,-.044,.187,.012,.315,lace,5);
+        m.bevel(0,.012,-.132,.18,.089,.149,plate,5,.44);
+        for(let i=0;i<3;i++)m.box(0,.063+.009*i,-.103+.023*i,.121,.011,.012,lace,6);
+        m.bevel(0,.075,.007,.181,.048,.186,dark,6);
+      }
     });
   }
   // Anchor the flexible neck to the animated collar and helmet separately.
@@ -197,7 +228,16 @@ export function operator(m,p,t,show=false,detail=false) {
     const wrist=wrists[i],mid=b.map((v,k)=>v*.39+wrist[k]*.61);
     m.limb(a,b,.18,.126,shirt?fabric[shirt]:cloth,6);
     m.limb(b,wrist,.148,.094,dark,6);
-    m.limb(b,mid,.167,.142,plate,5);
+    m.limb(b,mid,.167,.142,look?.designer?look.panel:plate,look?.designer?6:5);
+    if(detail){
+      const arm=t=>a.map((v,j)=>v+(b[j]-v)*t);
+      const fore=t=>b.map((v,j)=>v+(wrist[j]-v)*t);
+      m.limb(arm(.27),arm(.52),.186,.173,look?.panel||dark,6);
+      m.limb(arm(.34),arm(.39),.188,.185,look?.trim||c,6);
+      m.limb(arm(.73),arm(.88),.158,.154,look?.panel||plate,6);
+      m.limb(fore(.32),fore(.38),.168,.165,look?.trim||edge,5);
+      m.limb(fore(.46),fore(.51),.159,.156,look?.base||dark,6);
+    }
     m.limb(mid,mid.map((v,k)=>v*.8+wrist[k]*.2),.147,.144,cuff,4);
   });
 }

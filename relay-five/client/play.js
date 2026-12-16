@@ -1,31 +1,31 @@
-import {difficulties,botLevel} from '../shared/difficulty.js?v=4c0c9f4e1a61';
-import {radio} from './radio.js?v=4c0c9f4e1a61';
-import {wardrobe} from './wardrobe.js?v=4c0c9f4e1a61';
-import {social,record} from './social.js?v=4c0c9f4e1a61';
-import {reward} from '../shared/finishes.js?v=4c0c9f4e1a61';
-import {preferences} from './preferences.js?v=4c0c9f4e1a61';
-import {describe} from '../shared/party.js?v=4c0c9f4e1a61';
-import {collection} from './collection.js?v=4c0c9f4e1a61';
-import {showcase} from './operator.js?v=4c0c9f4e1a61';
-import {mapId,angle,clamp,DT} from '../shared/arena.js?v=4c0c9f4e1a61';
-import {eye} from '../shared/movement.js?v=4c0c9f4e1a61';
-import {neutral} from '../shared/input.js?v=4c0c9f4e1a61';
-import {graphics} from './gl.js?v=4c0c9f4e1a61';
-import {yard} from './yard.js?v=4c0c9f4e1a61';
-import {menuCam,scene,hand} from './models.js?v=4c0c9f4e1a61';
-import {Prediction} from './prediction.js?v=4c0c9f4e1a61';
-import {el,shop,board,update} from './hud.js?v=4c0c9f4e1a61';
-import {enableAudio,play,volume} from './audio.js?v=4c0c9f4e1a61';
+import {difficulties,botLevel} from '../shared/difficulty.js?v=4f409344160e';
+import {radio} from './radio.js?v=4f409344160e';
+import {wardrobe} from './wardrobe.js?v=4f409344160e';
+import {social,record} from './social.js?v=4f409344160e';
+import {reward} from '../shared/finishes.js?v=4f409344160e';
+import {preferences} from './preferences.js?v=4f409344160e';
+import {describe} from '../shared/party.js?v=4f409344160e';
+import {collection} from './collection.js?v=4f409344160e';
+import {showcase} from './operator.js?v=4f409344160e';
+import {mapId,angle,clamp,DT} from '../shared/arena.js?v=4f409344160e';
+import {eye} from '../shared/movement.js?v=4f409344160e';
+import {neutral} from '../shared/input.js?v=4f409344160e';
+import {graphics} from './gl.js?v=4f409344160e';
+import {yard} from './yard.js?v=4f409344160e';
+import {menuCam,scene,hand} from './models.js?v=4f409344160e';
+import {Prediction} from './prediction.js?v=4f409344160e';
+import {el,shop,board,update} from './hud.js?v=4f409344160e';
+import {enableAudio,play,volume} from './audio.js?v=4f409344160e';
 
-import {roomMenu,mapSelect} from './lobby.js?v=4c0c9f4e1a61';
-import {bindTouch} from './touch.js?v=4c0c9f4e1a61';
+import {roomMenu,mapSelect} from './lobby.js?v=4f409344160e';
+import {bindTouch} from './touch.js?v=4f409344160e';
 
 const community=social();
 const browserMode=document.documentElement.dataset.local==='true';
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1025;
 document.documentElement.classList.toggle('touch',touch);
 el('pad').hidden=!touch;
-const practiceModule=browserMode?import('./local.js?v=4c0c9f4e1a61'):null;
+const practiceModule=browserMode?import('./local.js?v=4f409344160e'):null;
 // A local preference is read only when creating a solo or hosted simulation.
 let selectedLevel='mild';
 if(browserMode){
@@ -76,7 +76,7 @@ const inventory=collection({
 }),bag=inventory.bag;
 const inCinema=radio(),styleView=wardrobe(bag,inventory.update);
 let earnedTimer,roundKills=0;
-let socket,net,render,shot=false,fireTap=false,slot=0,action='',yaw=0,pitch=0;
+let socket,net,render,shot=false,fireTap=false,jumpTap=false,slot=0,action='',yaw=0,pitch=0;
 let arrived=0,last=0,step=0,view=0,uiTime=0,menuTime=0,shopCash=-1;
 const fx={kick:0,hit:0,hurt:0,traces:[],sounds:[],notice:'',noticeUntil:0};
 const settings=preferences(cfg=>{
@@ -104,13 +104,16 @@ function look(dx,dy,scale=1) {
 }
 const resetPad=bindTouch(el('hud'),{
   active, pause, look:(x,y)=>look(x,y,2.7),
-  key:(name,down)=>down?keys.add(name):keys.delete(name),
+  key:(name,down)=>{
+    if(name==='Space'&&down&&!keys.has(name))jumpTap=true;
+    if(down)keys.add(name);else keys.delete(name);
+  },
   fire:down=>{shot=down;if(down)fireTap=true;},
   score:down=>{if(down)board(net.state);el('scores').hidden=!down;},
   slot:n=>{slot=n;}, action:a=>{action=a;}
 });
 function clearInput() {
-  resetPad();keys.clear();shot=false;fireTap=false;slot=0;action='';el('scores').hidden=true;
+  resetPad();keys.clear();shot=false;fireTap=jumpTap=false;slot=0;action='';el('scores').hidden=true;
 }
 function notice(text) {fx.notice=text;fx.noticeUntil=performance.now()+1600;}
 function capture() {
@@ -173,6 +176,7 @@ window.addEventListener('keydown',e=>{
   if (code==='Escape'&&!el('shop').hidden) {toggleShop();return;}
   if (!active()) return;
   if (code!=='Escape') e.preventDefault();
+  if(code==='Space'&&!e.repeat)jumpTap=true;
   keys.add(code);
   if (e.repeat) return;
   if (code==='Tab') {board(net.state);el('scores').hidden=false;}
@@ -197,6 +201,7 @@ function receive(msg) {
   if (msg.ping) {send({type:'pong',nonce:msg.ping});return;}
   if (msg.error) {el('error').textContent=msg.error;return;}
   if (msg.notice) {notice(msg.notice);return;}
+  if(net.stale(msg))return;
   if (!net.state||msg.arena!==mapId) selectMap(msg.arena,!!msg.duel);
   el('ready').hidden=!!msg.room;
   el('phaseActions').hidden=msg.phase!=='freeze'||!(touch||dragLook);
@@ -235,9 +240,9 @@ function receive(msg) {
   }
   if(msg.autoView&&browserMode&&(!online||partyHost)) {yaw=msg.me.yaw;pitch=msg.me.pitch;}
   arrived=performance.now();
-  if (net.accept(msg)) {
+  if (net.accept(msg,arrived)) {
     clearInput();yaw=msg.me.yaw;pitch=msg.me.pitch;view=msg.tick;
-    fx.traces=[];fx.sounds=[];fx.kick=0;fx.hit=0;fx.hurt=0;
+    fx.traces=[];fx.sounds=[];fx.kick=0;fx.hit=0;fx.hurt=0;fx.land=0;
     el('lobby').hidden=true;el('hud').hidden=false;el('unlock').hidden=locked();
   }
   if (!el('shop').hidden) {
@@ -254,7 +259,13 @@ function receive(msg) {
     play({type:'beep'},pov);
   for (const e of msg.events) {
     if (e.type==='hit') {
-      if (e.by===msg.me.id) {fx.hit=arrived+135;play(e,pov);}
+      if(e.by===msg.me.id&&e.target!==msg.me.id){
+        const rank=e.finish?3:e.head?2:1;
+        if(arrived>=fx.hit||rank>=fx.rank){
+          fx.rank=rank;fx.duration=e.finish?260:155;fx.hit=arrived+fx.duration;
+          play(e,pov);
+        }
+      }
       if (e.target===msg.me.id) fx.hurt=arrived+420;
     } else {
       if (e.type==='shot') fx.traces.push({...e,time:arrived});
@@ -299,11 +310,13 @@ function input() {
   if (active()) Object.assign(c,{
     right:key('KeyD')-key('KeyA'),forward:key('KeyW')-key('KeyS'),
     duck:!!(key('ControlLeft')||key('KeyC')),walk:!!(key('ShiftLeft')||key('ShiftRight')),
-    jump:!!key('Space'),fire:shot||fireTap,use:!!key('KeyE'),slot,action
+    jump:jumpTap||!!key('Space'),fire:shot||fireTap,use:!!key('KeyE'),slot,action
   });
-  slot=0;action='';fireTap=false;
+  slot=0;action='';fireTap=jumpTap=false;
   const before=net.local.ticks;
+  const falling=net.local.vy;
   const event=net.push(c);
+  if(falling< -2&&net.local.grounded)fx.land=Math.min(1,-falling/7);
   // Fire once from real input, never on replay of unacknowledged commands.
   if(net.local.state==='inspect'&&net.local.alive&&!paused){
     const tick=net.local.ticks;
@@ -349,12 +362,13 @@ function frame(now) {
   while (step>=DT) {input();step-=DT;}
   const s=net.sample(Math.max(0,now-arrived));view=s.view;
   const p=s.watch||net.local;
-  fx.kick*=Math.exp(-elapsed*13);
+  fx.kick*=Math.exp(-elapsed*15);
+  fx.land*=Math.exp(-elapsed*16);
   fx.sounds=fx.sounds.filter(e=>now-e.time<650);
   fx.traces=fx.traces.filter(e=>now-e.time<(e.spark?320:230));
-  const cam={...eye(p),yaw:s.watch?p.yaw:yaw,pitch:(s.watch?p.pitch:pitch)+fx.kick*.019*settings.motion/100,
+  const cam={...eye(s.watch||net.cameraPlayer(step/DT)),yaw:s.watch?p.yaw:yaw,pitch:(s.watch?p.pitch:pitch)+fx.kick*.019*settings.motion/100,
     fov:[settings.fov*Math.PI/180,.58,.255][p.zoom]};
-  render(cam,scene(s,p,now/1000,fx.traces),p.alive?hand(p,now/1000,fx.kick,settings,step/DT):null,settings);
+  render(cam,scene(s,p,now/1000,fx.traces),p.alive?hand(p,now/1000,fx.kick,settings,step/DT,s.watch?0:fx.land):null,settings);
   if (now-uiTime>30) {update(s,p,fx,now);uiTime=now;}
 }
 try {

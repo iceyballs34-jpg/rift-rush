@@ -1,6 +1,6 @@
 // Keep the local career record available offline and its lifetime totals
 // separate from currency so spending or granting points cannot change rank.
-import {reward} from '../shared/finishes.js?v=4c0c9f4e1a61';
+import {reward} from '../shared/finishes.js?v=4f409344160e';
 export const validTag=t=>typeof t==='string'&&/^[0-9a-f]{24}$/.test(t);
 const fields=['kills','deaths','assists','wins','played','streak','best'];
 export function stats(source={}){

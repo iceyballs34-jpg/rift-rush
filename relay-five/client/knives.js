@@ -1,8 +1,8 @@
-import {relic} from './relics.js?v=4c0c9f4e1a61';
-import {bladeGesture,ramp} from './inspect.js?v=4c0c9f4e1a61';
-import {constellation} from './frames.js?v=4c0c9f4e1a61';
+import {relic} from './relics.js?v=4f409344160e';
+import {bladeGesture,ramp} from './inspect.js?v=4f409344160e';
+import {constellation} from './frames.js?v=4f409344160e';
 // Decorative energy blades. All positions here are local to a moving palm.
-import {knives,bladeModel} from '../shared/finishes.js?v=4c0c9f4e1a61';
+import {knives,bladeModel} from '../shared/finishes.js?v=4f409344160e';
 const dark='#1a2035',ice='#f1faff',steel='#48587b',tau=2*Math.PI;
 export const ease=ramp;
 function line(m,a,b,r,c,kind=3){

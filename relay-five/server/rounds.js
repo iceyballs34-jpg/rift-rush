@@ -1,6 +1,6 @@
-import {HZ,flat,point,siteAt,clear} from '../shared/arena.js?v=4c0c9f4e1a61';
-import {spawn,eye,speed} from '../shared/movement.js?v=4c0c9f4e1a61';
-import {catalog,item,newKit,ready,equip,lockers,allowed} from '../shared/equipment.js?v=4c0c9f4e1a61';
+import {HZ,flat,point,siteAt,clear} from '../shared/arena.js?v=4f409344160e';
+import {spawn,eye,speed} from '../shared/movement.js?v=4f409344160e';
+import {catalog,item,newKit,ready,equip,lockers,allowed} from '../shared/equipment.js?v=4f409344160e';
 
 export const HALF=7,ROUNDS=HALF*2;
 export const FREEZE=15*HZ, LIVE=115*HZ, ARMED=40*HZ, INTERMISSION=5*HZ;

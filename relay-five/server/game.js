@@ -1,11 +1,11 @@
-import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=4c0c9f4e1a61';
-import {move,eye} from '../shared/movement.js?v=4c0c9f4e1a61';
-import {act,beam,trace,equip,equipped,catalog,allowed} from '../shared/equipment.js?v=4c0c9f4e1a61';
-import {neutral} from '../shared/input.js?v=4c0c9f4e1a61';
-import {advanceRound,player,resetMatch} from './rounds.js?v=4c0c9f4e1a61';
-import {think} from './bots.js?v=4c0c9f4e1a61';
-import {botLevel} from '../shared/difficulty.js?v=4c0c9f4e1a61';
-import {effects,launch,damage} from './effects.js?v=4c0c9f4e1a61';
+import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=4f409344160e';
+import {move,eye} from '../shared/movement.js?v=4f409344160e';
+import {act,beam,trace,equip,equipped,catalog,allowed} from '../shared/equipment.js?v=4f409344160e';
+import {neutral} from '../shared/input.js?v=4f409344160e';
+import {advanceRound,player,resetMatch} from './rounds.js?v=4f409344160e';
+import {think} from './bots.js?v=4f409344160e';
+import {botLevel} from '../shared/difficulty.js?v=4f409344160e';
+import {effects,launch,damage} from './effects.js?v=4f409344160e';
 
 export function game(arena,duel=false,size=5,difficulty) {
   size=duel?1:[2,3,4,5].includes(size)?size:5;
@@ -67,7 +67,7 @@ export function tick(g,inputs=new Map()) {
     const c=g.practice&&playing?g.practice.control(g,p,raw):raw;
     p.yaw=c.yaw; p.pitch=c.pitch;
     if (!playing) {
-      act(p,{...c,fire:false,action:c.action==='drop'?'':c.action});
+      act(p,{...c,fire:false,blockFire:true,action:c.action==='drop'?'':c.action});
       continue;
     }
     if (move(p,c)) g.events.push({type:'step',at:point(p),by:p.id});

@@ -1,10 +1,10 @@
-import {partyRules} from '../shared/party.js?v=4c0c9f4e1a61';
-import {finish} from '../shared/finishes.js?v=4c0c9f4e1a61';
+import {partyRules} from '../shared/party.js?v=4f409344160e';
+import {finish} from '../shared/finishes.js?v=4f409344160e';
 // The same fixed-tick rules as the dedicated server, hosted by one browser.
 // Only sanitized player commands enter the simulation. Joining never respawns a seat.
-import {game,tick,snapshot} from './game.js?v=4c0c9f4e1a61';
-import {names,purchase} from './rounds.js?v=4c0c9f4e1a61';
-import {sanitize,neutral} from '../shared/input.js?v=4c0c9f4e1a61';
+import {game,tick,snapshot} from './game.js?v=4f409344160e';
+import {names,purchase} from './rounds.js?v=4f409344160e';
+import {sanitize,neutral,enqueue} from '../shared/input.js?v=4f409344160e';
 
 export const VERSION=8;
 export class Room {
@@ -78,8 +78,7 @@ export class Room {
       const cmd=sanitize(m.cmd);
       if (!cmd||cmd.seq<=s.lastSeq||cmd.seq>s.lastSeq+256) return;
       s.lastSeq=cmd.seq;
-      if(s.queue.length>=8) s.queue.shift();
-      s.queue.push(cmd);
+      enqueue(s.queue,cmd);
     } else if(m.type==='pong'&&s.pingToken&&m.nonce===s.pingToken) {
       s.p.ping=Math.min(999,Math.round(performance.now()-s.sentAt));
       s.pingToken=0;

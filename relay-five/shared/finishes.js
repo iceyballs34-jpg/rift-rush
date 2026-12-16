@@ -67,7 +67,7 @@ for(const [j,model] of relicNames.entries()){
 export const bladeModel=id=>knives[id]?.[5]??id;
 export const price=200, reward=20;
 export const validIndex=(list,i)=>Number.isInteger(i)&&i>=0&&i<list.length?i:0;
-import {hats,shirts} from './apparel.js?v=4c0c9f4e1a61';
+import {hats,shirts} from './apparel.js?v=4f409344160e';
 export {hats,shirts};
 export function clothing(p){
   const hat=validIndex(hats,p.hat),shirt=validIndex(shirts,p.shirt);

@@ -3,7 +3,8 @@
 export const tracks=[
   ['LUCKI','More Than Ever',11],['J. Cole','Wet Dreamz',16],
   ['Destroy Lonely','NOSTYLIST',11],['Aaron May','Let Go',12],
-  ['ojivolta · earlonthebeat · Kanye West','2024',16],['BabyChiefDoit','The Viper',18]
+  ['ojivolta · earlonthebeat · Kanye West','2024',16],['BabyChiefDoit','The Viper',18],
+  ['Malcolm Todd','Nemo',13],['Malcolm Todd','Florence',16]
 ];
 export function shuffle(last,random=Math.random){
   const a=tracks.map((_,i)=>i);
@@ -59,6 +60,7 @@ export function radio(){
   }
   function update(){
     const [artist,title]=tracks[order[index]];
+    for(const [i,button] of choices.entries())button.setAttribute('aria-pressed',String(i===index));
     label.textContent=failed?'Track unavailable':title;
     el('artist').textContent=failed?'Skip or retry':artist;
     pause.textContent=failed?'↻':wantsPlay?'Ⅱ':'▶';
@@ -143,6 +145,23 @@ export function radio(){
     index=(index+delta+order.length)%order.length;
     wantsPlay=true;load();
   }
+  const playlist=el('playlist');
+  const choices=order.map((id,i)=>{
+    const button=document.createElement('button');
+    const [artist,title]=tracks[id];
+    const number=document.createElement('span'),credit=document.createElement('small');
+    number.textContent=String(i+1).padStart(2,'0');
+    credit.textContent=artist;
+    button.append(number,title,credit);
+    button.onclick=()=>{
+      playlist.close();
+      if(i!==index||failed)step(i-index);
+      else {wantsPlay=true;resume();}
+    };
+    el('trackList').append(button);
+    return button;
+  });
+  el('pickTrack').onclick=()=>{playlist.showModal();choices[index].focus();};
   v.onloadeddata=()=>{if(url&&!failed){ready=true;update();}};
   v.onended=()=>step(1);
   v.onerror=()=>{if(url&&v.error)fail();};

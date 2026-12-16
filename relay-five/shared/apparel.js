@@ -45,5 +45,33 @@ function build(kind,cuts){
   return items;
 }
 export const apparel={hat:build('hat',hatCuts),shirt:build('shirt',topCuts)};
+// Append only so old saves, favorite lists and network IDs stay valid.
+// Each runway look pairs two independently equippable pieces.
+const collections=[
+  ['Gucci','G','Club cap','Track jacket',[
+    ['Roma','#f2dcb0','#116345','#bc2038','#281316'],
+    ['Oro','#201822','#b09550','#ae2338','#fff1cd'],
+    ['Verde','#0a392d','#f7e6bd','#da354e','#fff2da']]],
+  ['Balenciaga','B','Knit cuff','Box hoodie',[
+    ['Afterhours','#11121b','#2e3141','#bcc1db','#ffffff'],
+    ['Signal','#402277','#170e36','#8c6bec','#cdff52'],
+    ['Ice','#c7d7ed','#e9eef5','#ff436d','#12131c']]],
+  ['Prada','P','Bucket','Cloud vest',[
+    ['Alpine','#b6cced','#223c74','#61e4fb','#0a1a3b'],
+    ['Garnet','#481328','#812140','#d4b388','#ffe6ac'],
+    ['Carbon','#101a22','#344451','#b5ccd6','#f2ffff']]],
+  ['Louis Vuitton','LV','Beret','Voyage coat',[
+    ['Café','#45251e','#72452a','#cc924b','#ffe1a3'],
+    ['Rose','#802449','#ce5183','#ead0a9','#ffedca'],
+    ['Marine','#172543','#273e6e','#efa558','#f8eecc']]]
+];
+for(let dye=0;dye<3;dye++)for(const [i,[designer,mark,hat,top,swatches]] of collections.entries()){
+  const [color,base,panel,trim,light]=swatches[dye];
+  for(const kind of ['hat','shirt']){
+    const rows=apparel[kind],style=kind==='hat'?hat:top;
+    rows.push({kind,id:rows.length,designer,mark,family:designer,cut:20+i,dye,base,panel,trim,light,
+      name:designer+' · '+color+' '+style,price:dye?200:0});
+  }
+}
 export const hats=apparel.hat.map(item=>item.name);
 export const shirts=apparel.shirt.map(item=>item.name);

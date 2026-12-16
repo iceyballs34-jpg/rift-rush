@@ -1,6 +1,6 @@
 // WebGL 2. Palette data is compiled with the shader. All players and items can
 // share one draw call even if every visible surface wears a different finish.
-import {palettes,families,baseWraps} from '../shared/finishes.js?v=4c0c9f4e1a61';
+import {palettes,families,baseWraps} from '../shared/finishes.js?v=4f409344160e';
 const table=column=>palettes.map(p=>{
   const channels=p[column].slice(1).match(/../g).map(n=>(parseInt(n,16)/255).toFixed(4));
   return 'vec3('+channels.join(',')+')';

@@ -1,16 +1,17 @@
-import {core} from './core.js?v=4c0c9f4e1a61';
-import {beacons} from './world-art.js?v=4c0c9f4e1a61';
-import {skins,bladeTints} from './gear-art.js?v=4c0c9f4e1a61';
-import {knifeArt} from './knives.js?v=4c0c9f4e1a61';
-import {bladeModel} from '../shared/finishes.js?v=4c0c9f4e1a61';
-import {constellation} from './frames.js?v=4c0c9f4e1a61';
-import {gesture,bladeGesture,envelope} from './inspect.js?v=4c0c9f4e1a61';
-import {operator} from './operator.js?v=4c0c9f4e1a61';
-import {emitter,sleeve,glove,sizeOf} from './gear-art.js?v=4c0c9f4e1a61';
-import {maps,mapId,HZ} from '../shared/arena.js?v=4c0c9f4e1a61';
-import {Mesh} from './mesh.js?v=4c0c9f4e1a61';
-import {speed} from '../shared/movement.js?v=4c0c9f4e1a61';
-import {catalog,equipped,INSPECT_TICKS} from '../shared/equipment.js?v=4c0c9f4e1a61';
+import {apparel} from '../shared/apparel.js?v=4f409344160e';
+import {core} from './core.js?v=4f409344160e';
+import {beacons} from './world-art.js?v=4f409344160e';
+import {skins,bladeTints} from './gear-art.js?v=4f409344160e';
+import {knifeArt} from './knives.js?v=4f409344160e';
+import {bladeModel} from '../shared/finishes.js?v=4f409344160e';
+import {constellation} from './frames.js?v=4f409344160e';
+import {gesture,bladeGesture,envelope} from './inspect.js?v=4f409344160e';
+import {operator} from './operator.js?v=4f409344160e';
+import {emitter,sleeve,glove,sizeOf} from './gear-art.js?v=4f409344160e';
+import {maps,mapId,HZ} from '../shared/arena.js?v=4f409344160e';
+import {Mesh} from './mesh.js?v=4f409344160e';
+import {speed} from '../shared/movement.js?v=4f409344160e';
+import {catalog,equipped,INSPECT_TICKS} from '../shared/equipment.js?v=4f409344160e';
 
 
 const dark='#15212f',metal='#344358',rubber='#0c141e',white='#e6e8e3',mint='#36ffd1';
@@ -40,9 +41,10 @@ const viewMesh=new Mesh(),actors=new Mesh();
 export const PREVIEW_LOOP=INSPECT_TICKS/HZ+.6;
 // Work in camera space. Grips use the animated object's coordinate frame,
 // then the sleeve endpoints are solved from those two world positions.
-export function hand(p,t,kick,settings={},subtick=0) {
+export function hand(p,t,kick,settings={},subtick=0,land=0) {
   if (p.zoom) return null;
   const m=viewMesh.clear(),id=equipped(p).id,spec=catalog[id];
+  const look=apparel.shirt[p.shirt];
   const blade=p.slot===3,primary=p.slot===1,sidearm=p.slot===2;
   const c=blade?(bladeTints[p.blade]||bladeTints[0]):accent[p.skin]||accent[0];
   const trim=({ash:'#67758b',arctic:'#e0fbff',pulse:'#ff4db2'})[settings.gloves]||c;
@@ -57,10 +59,13 @@ export function hand(p,t,kick,settings={},subtick=0) {
   const {lift}=pose;
   const reload=p.state==='reload'?Math.sin(Math.PI*ticks/(spec.reload||100)):0;
   const swipe=blade&&p.state==='fire'?Math.sin(ticks*Math.PI/7):0;
-  const x=(primary?.235:.194)+Math.sin(p.travel*2.56)*swing-.3*swipe;
-  const y=(spec.zoom?-.288:primary?-.236:-.189)+Math.sin(p.travel*5.12)*swing-.34*draw-.061*reload+.002*Math.cos(t*3)*motion;
+  // Ease the held model through lateral changes without moving the reticle.
+  const lateral=((p.vx||0)*Math.cos(p.yaw||0)+(p.vz||0)*Math.sin(p.yaw||0))*motion*(1-lift);
+  const stride=p.travel+(p.grounded?speed(p)*subtick/HZ:0);
+  const x=(primary?.235:.194)+Math.sin(stride*2.56)*swing-.3*swipe-.0022*lateral;
+  const y=(spec.zoom?-.288:primary?-.236:-.189)+Math.sin(stride*5.12)*swing-.035*land*motion-.34*draw-.061*reload+.002*Math.cos(t*3)*motion;
   const z=(primary?-.622:-.48)+.05*kick*motion;
-  const pitch=.045+kick*.145*motion-.48*draw+reload*.81;
+  const pitch=.045+(kick*.145-land*.046)*motion-.48*draw+reload*.81;
   if (blade) {
     m.pose(x+.034-.196*lift+pose.x,y-.005+.108*lift+pose.y,z-.14-.285*lift+pose.z,
       -.34+.27*lift+pose.tilt,pitch+.17*pose.display+pose.bank*.33,
@@ -71,12 +76,13 @@ export function hand(p,t,kick,settings={},subtick=0) {
     const pivot=[.018,-.108,.032];
     m.pose(x-lift*(sidearm?.11:.065)+pose.x,y+lift*(spec.zoom?.287:primary?.235:.178)+pose.y,
       z-lift*(spec.zoom?.38:primary?.29:.18)+pose.z,-.24+pose.yaw,pitch+pose.pitch,
-      -.04-reload*.49+pose.roll);
+      -.04-reload*.49+pose.roll+.006*lateral);
     const drift=m.transform(...pivot,true);
     const wrist=m.base.map((v,i)=>v+((i===1?-.11:0)-drift[i])*lift);
     m.base=wrist;
     if (p.slot>=4) capsule(m,id,u,energy*(style==='calm'?.34:1),t);
-    else emitter(m,id,c,reload,kick>.65,true,1,u,style,energy);
+    else emitter(m,id,c,reload,kick>.65,true,1,u,style,energy,
+      Number.isFinite(equipped(p).ammo)?equipped(p).ammo/spec.mag:null);
   }
   const palm=blade?[.012,-.038,.009]:[.018,-.108,.032];
   const grip=m.transform(...palm);
@@ -93,8 +99,8 @@ export function hand(p,t,kick,settings={},subtick=0) {
   if(p.slot<3&&release===0)m.local(...support,0,-.18,-.28,()=>glove(m,-1,trim,finger*.55));
   m.reset();
   if(p.slot<3&&release>0)m.local(...off,-1.43,-.18,.46*release-.28,()=>glove(m,-1,trim,release));
-  sleeve(m,grip,[.437-.123*lift+(blade?.181*pose.flourish:0),-.521,-.097],trim);
-  if(p.slot<3) sleeve(m,off,[-.285-.12*lift,-.48,-.298],trim);
+  sleeve(m,grip,[.437-.123*lift+(blade?.181*pose.flourish:0),-.521,-.097],trim,look);
+  if(p.slot<3) sleeve(m,off,[-.285-.12*lift,-.48,-.298],trim,look);
   return m;
 }
 // Use the actual hand rig when trying on a finish. Project it into the

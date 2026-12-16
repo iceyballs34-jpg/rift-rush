@@ -1,4 +1,4 @@
-import {frames,envelope} from './inspect.js?v=4c0c9f4e1a61';
+import {frames,envelope} from './inspect.js?v=4f409344160e';
 
 const tau=2*Math.PI,ink='#0e1525',titanium='#a7bad3',ice='#e7fcff',dark='#2a3650';
 const sides=[-1,1];

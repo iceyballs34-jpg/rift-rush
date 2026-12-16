@@ -1,12 +1,14 @@
-import {apparel} from '../shared/apparel.js?v=4c0c9f4e1a61';
-import {headpiece} from './millinery.js?v=4c0c9f4e1a61';
-import {garment} from './tailor.js?v=4c0c9f4e1a61';
+import {designerHat,designerTop} from './couture.js?v=4f409344160e';
+import {apparel} from '../shared/apparel.js?v=4f409344160e';
+import {headpiece} from './millinery.js?v=4f409344160e';
+import {garment} from './tailor.js?v=4f409344160e';
 const black='#131525',tan='#ae5827',gold='#ffbf58',white='#f6faff',tau=2*Math.PI;
 export const fabric=[null,'#f4efe4','#171126','#872544','#253964','#151819','#37212e','#1c898d','#3c267b'];
 for(const item of apparel.shirt.slice(fabric.length))fabric.push(item.base);
 const thread=[null,'#db2a45','#ff85bc',white,'#69fff4','#efebdf','#ff7932','#ffffcd','#acafff'];
 // Head-local accessories replace projecting crests. No collision is attached.
 export function hatArt(m,id){
+  if(apparel.hat[id]?.designer)return designerHat(m,apparel.hat[id]);
   if(id>7)return headpiece(m,apparel.hat[id]);
   const base=[null,tan,black,'#f65736','#d2eeff','#ffbc40','#ba9bff','#3b295d'][id];
   const accent=id===2?'#aa7aff':gold;
@@ -69,6 +71,7 @@ function print(m,word,c,unit){
   }));
 }
 export function shirtArt(m,id,side){
+  if(apparel.shirt[id]?.designer)return designerTop(m,apparel.shirt[id],side);
   if(id>8)return garment(m,apparel.shirt[id],side);
   const base=fabric[id],c=thread[id];
   m.loft(0,0,0,[[.067,.48,.368],[.226,.459,.381],[.47,.55,.427],[.66,.538,.423],[.731,.355,.275]],base,6,'y',.22);

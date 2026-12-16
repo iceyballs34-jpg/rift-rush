@@ -1,7 +1,7 @@
-import {knives} from '../shared/finishes.js?v=4c0c9f4e1a61';
-import {maps,sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js?v=4c0c9f4e1a61';
-import {eye} from '../shared/movement.js?v=4c0c9f4e1a61';
-import {allowed,catalog,equipped,scatter} from '../shared/equipment.js?v=4c0c9f4e1a61';
+import {knives} from '../shared/finishes.js?v=4f409344160e';
+import {maps,sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js?v=4f409344160e';
+import {eye} from '../shared/movement.js?v=4f409344160e';
+import {allowed,catalog,equipped,scatter} from '../shared/equipment.js?v=4f409344160e';
 
 export const el=id=>document.getElementById(id);
 const html=(id,v)=>{if (el(id).innerHTML!==v) el(id).innerHTML=v;};
@@ -146,7 +146,14 @@ export function update(s,p,fx,now) {
   el('whiteout').style.background=el('gentle').checked?'#8e949a':'#fff';
   el('whiteout').style.opacity=clamp(p.flash/55,0,1);
   el('mist').style.opacity=crossesSmoke(eye(p),eye(p),s.fields)?1:0;
-  el('marker').hidden=now>fx.hit;
+  const marker=el('marker'),remain=fx.hit-now;
+  marker.hidden=remain<=0;
+  if(remain>0){
+    const t=remain/fx.duration;
+    marker.dataset.rank=fx.rank;
+    marker.style.opacity=Math.min(1,t*2.5);
+    marker.style.scale=1+(.33*t*t+.065*(fx.rank-1))*fx.settings.motion/100;
+  }
   el('hurt').style.opacity=clamp((fx.hurt-now)/420,0,1);
   radar(s,p,fx.sounds,now);
 }

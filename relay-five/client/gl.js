@@ -1,6 +1,6 @@
-import {skyEffects} from './skies.js?v=4c0c9f4e1a61';
-import {coating} from './patterns.js?v=4c0c9f4e1a61';
-import {walls} from '../shared/arena.js?v=4c0c9f4e1a61';
+import {skyEffects} from './skies.js?v=4f409344160e';
+import {coating} from './patterns.js?v=4f409344160e';
+import {walls} from '../shared/arena.js?v=4f409344160e';
 // One directional depth map, simple procedural materials, atmospheric sky and fog.
 const textureNoise=`
 float hash(vec2 p){
@@ -190,13 +190,23 @@ void main(){
       lit+=.09*base+.10*pow(rim,2.);
     }
   }
-  if(material==6.) lit*=.94+.06*hash(floor(tile*230.));
+  if(material==6.){
+    // Soft woven highlights on cloth instead of a noisy glitter at distance.
+    vec2 thread=tile*224.;
+    float fade=1.-smoothstep(.5,2.,length(fwidth(thread)));
+    float weave=sin(3.14159*thread.x)*sin(3.14159*thread.y);
+    lit*=.968+fade*(.034*weave+.032*(hash(floor(thread))-.5));
+    lit+=vec3(.09,.102,.135)*pow(rim,3.5)*(.38+.62*exposure);
+  }
   if(material==7.) {
     vec3 refl=reflect(-dir,n);
     float haze=smoothstep(-.19,.58,refl.y);
     float horizon=smoothstep(.02,.065,refl.y)-smoothstep(.07,.12,refl.y);
     float glint=smoothstep(.74,.78,abs(refl.x+.13*refl.y));
-    lit=base*(.49+.97*haze)+vec3(.23,.39,.57)*pow(rim,2.)+
+    float softbox=pow(max(0.,dot(refl,normalize(vec3(-.36,.42,.79)))),16.);
+    float skyline=sin(floor(refl.x*24.)*4.25)*.055;
+    float window=smoothstep(.04+skyline,.06+skyline,refl.y);
+    lit=base*(.17+.27*window+.92*haze)+vec3(.42,.57,.74)*softbox+vec3(.23,.39,.57)*pow(rim,2.)+
         vec3(.72,.89,1.)*(.4*horizon+glint*.31+.63*pow(gloss,17.)+.18*haze);
   }
   if(material==3.)lit=tint*1.21;

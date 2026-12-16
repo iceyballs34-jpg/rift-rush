@@ -1,11 +1,11 @@
-import {DT,walls,duelMap,bounds,overlaps,clamp} from './arena.js?v=4c0c9f4e1a61';
+import {DT,walls,duelMap,bounds,overlaps,clamp} from './arena.js?v=4f409344160e';
 
 export const STAND=1.82, DUCK=1.18, RADIUS=.32;
 export const eye = p => ({x:p.x,y:p.y+p.height-.15,z:p.z});
 export const speed = p => Math.hypot(p.vx,p.vz);
 export function spawn(id) {
   return {x:(id%5-2)*1.85, y:0, z:id<5?22:-22, vx:0,vy:0,vz:0,
-    height:STAND, tucked:false, grounded:true, yaw:id<5?0:Math.PI, pitch:0, travel:0, stride:0};
+    height:STAND, tucked:false, jumpQueue:0, edgeGrace:0, grounded:true, yaw:id<5?0:Math.PI, pitch:0, travel:0, stride:0};
 }
 export function hitboxes(p) {
   const h=p.height, lean=clamp(p.vx*.012,-.07,.07), forward=clamp(p.vz*.012,-.07,.07);
@@ -53,6 +53,7 @@ export function move(p,c) {
   // Flight is a host-granted state. The input parser accepts no flight flag.
   // Keep the last clear position to avoid trapping a player on exit.
   if(p.flight){
+    p.jumpQueue=p.edgeGrace=0;
     const axis=Math.hypot(c.forward,c.right)||1,rate=(c.walk?4:10)/axis;
     const sn=Math.sin(c.yaw),cs=Math.cos(c.yaw);
     p.safeSpot??={x:p.x,y:p.y,z:p.z};
@@ -71,17 +72,29 @@ export function move(p,c) {
   const norm=Math.hypot(c.right,c.forward)||1, sin=Math.sin(c.yaw), cos=Math.cos(c.yaw);
   const x=(cos*c.right+sin*c.forward)/norm, z=(sin*c.right-cos*c.forward)/norm;
   const cap=p.height===DUCK?2.25:c.walk?2.65:5.9;
-  // Jump before friction. Holding jump queues another hop on the landing tick.
-  if (p.grounded&&c.jump) { p.vy=6.3; p.grounded=false; }
+  // Jump before friction. Both timers travel in authoritative snapshots so
+  // a tap just before landing or just after stepping off is replayable.
+  if(p.grounded)p.edgeGrace=5;
+  if(c.jump)p.jumpQueue=6;
+  if(p.jumpQueue>0&&p.edgeGrace>0){
+    p.vy=6.3;p.grounded=false;p.jumpQueue=p.edgeGrace=0;
+  }
+  if(p.jumpQueue>0)p.jumpQueue--;
+  if(p.edgeGrace>0)p.edgeGrace--;
   if (p.grounded) {
     const v=speed(p), reversing=p.vx*x+p.vz*z < -.1;
-    const scale=Math.max(0,v-Math.max(v,2.1)*(reversing?13:7)*DT)/(v||1);
+    // Ease off faster when a player releases all movement keys. Bots
+    // steer with fractional route vectors and retain their own coast.
+    const drag=reversing?13:!p.bot&&!c.right&&!c.forward?8.4:7;
+    const scale=Math.max(0,v-Math.max(v,2.1)*drag*DT)/(v||1);
     p.vx*=scale; p.vz*=scale;
   }
   // Limit only the component along wish direction in air, allowing curved strafes.
   const projection=p.vx*x+p.vz*z;
   const add=clamp((p.grounded?cap:1.15)-projection,0,(p.grounded?11:5.8)*cap*DT);
   p.vx+=x*add; p.vz+=z*add;
+  // Crossing zero at the end of a counter-strafe should plant both feet.
+  if(!p.bot&&p.grounded&&projection<0&&speed(p)<.2)p.vx=p.vz=0;
   const limit=Math.max(1,speed(p)/11);
   p.vx/=limit; p.vz/=limit;
   p.vy-=20*DT;

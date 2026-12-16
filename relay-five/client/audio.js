@@ -1,4 +1,4 @@
-import {distance,clamp} from '../shared/arena.js?v=4c0c9f4e1a61';
+import {distance,clamp} from '../shared/arena.js?v=4f409344160e';
 let context,bus,level=.38;
 export function enableAudio() {
   if (!window.AudioContext) return;
@@ -51,7 +51,11 @@ export function play(e,p) {
     const root=[440,523.25,659.25,783.99,880][Math.min(4,e.count-1)];
     tone(root,root,.28,.081);tone(root*1.5,root*1.5,.42,.047);
   }
-  if (e.type==='hit') tone(700,e.head?1490:920,.09,.12);
+  if(e.type==='hit'){
+    tone(700,e.head?1490:920,.09,.12);
+    if(e.finish){tone(880,1320,.19,.075);tone(440,660,.22,.055,0,'triangle');}
+    else if(e.head)tone(1190,1580,.12,.052);
+  }
   if (e.type==='beep'||e.type==='plant') tone(820,850,.15,.18);
   if (e.type==='switch') tone(260,385,.087,.09,0,'triangle');
 }
