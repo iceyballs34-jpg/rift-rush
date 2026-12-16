@@ -1,10 +1,10 @@
-import {partyRules} from '../shared/party.js?v=433d46814059';
-import {finish} from '../shared/finishes.js?v=433d46814059';
+import {partyRules} from '../shared/party.js?v=c438df4c29fa';
+import {finish} from '../shared/finishes.js?v=c438df4c29fa';
 // The same fixed-tick rules as the dedicated server, hosted by one browser.
 // Only sanitized player commands enter the simulation. Joining never respawns a seat.
-import {game,tick,snapshot} from './game.js?v=433d46814059';
-import {names,purchase} from './rounds.js?v=433d46814059';
-import {sanitize,neutral} from '../shared/input.js?v=433d46814059';
+import {game,tick,snapshot} from './game.js?v=c438df4c29fa';
+import {names,purchase} from './rounds.js?v=c438df4c29fa';
+import {sanitize,neutral} from '../shared/input.js?v=c438df4c29fa';
 
 export const VERSION=8;
 export class Room {

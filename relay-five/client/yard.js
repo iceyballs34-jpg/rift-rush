@@ -1,9 +1,9 @@
-import {districtYard} from './districts.js?v=433d46814059';
-import {districts} from '../shared/districts.js?v=433d46814059';
-import {architecture} from './architecture.js?v=433d46814059';
-import {landscape} from './landmarks.js?v=433d46814059';
-import {Mesh} from './mesh.js?v=433d46814059';
-import {walls,sites,mapId,duelMap} from '../shared/arena.js?v=433d46814059';
+import {districtYard} from './districts.js?v=c438df4c29fa';
+import {districts} from '../shared/districts.js?v=c438df4c29fa';
+import {architecture} from './architecture.js?v=c438df4c29fa';
+import {landscape} from './landmarks.js?v=c438df4c29fa';
+import {Mesh} from './mesh.js?v=c438df4c29fa';
+import {walls,sites,mapId,duelMap} from '../shared/arena.js?v=c438df4c29fa';
 
 const white='#fff4d7', ink='#233444', rail='#273c4a', zinc='#778b8e';
 const gold='#ffc449', red='#f15323', sea='#077e86';

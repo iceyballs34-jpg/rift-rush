@@ -1,4 +1,4 @@
-import {alias,directory,required,isQueued} from './directory.js?v=433d46814059';
+import {alias,directory,required,isQueued} from './directory.js?v=c438df4c29fa';
 const el=id=>document.getElementById(id);
 const label={idle:'Lobby',link:'Joining',game:'Playing'};
 for(let i=1;i<=5;i++){

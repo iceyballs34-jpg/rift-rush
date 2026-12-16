@@ -1,6 +1,6 @@
-import {studio} from './studio.js?v=433d46814059';
-import {wallet} from './wallet.js?v=433d46814059';
-import {verify,soloRules} from './practice-tools.js?v=433d46814059';
+import {studio} from './studio.js?v=c438df4c29fa';
+import {wallet} from './wallet.js?v=c438df4c29fa';
+import {verify,soloRules} from './practice-tools.js?v=c438df4c29fa';
 
 const el=id=>document.getElementById(id);
 export function collection({apply=()=>{},state=()=>({})}={}){
@@ -90,12 +90,12 @@ export function collection({apply=()=>{},state=()=>({})}={}){
   };
   el('allItems').onclick=()=>{
     if(!unlocked) return;
-    bag.unlock();update();el('grantStatus').textContent='All wraps and knives unlocked. Equip them in Skins.';
+    bag.unlock();update();el('grantStatus').textContent='All cosmetics unlocked. Equip them in the shop.';
   };
   el('goStore').onclick=()=>{admin.close();open();};
   update();
   return {
-    bag,enabled:()=>unlocked,open:openAdmin,effects,
+    bag,update,enabled:()=>unlocked,open:openAdmin,effects,
     preview,
     practice:()=>unlocked?p=>soloRules(p,effects()):null
   };

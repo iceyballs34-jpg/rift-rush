@@ -1,30 +1,30 @@
-import {radio} from './radio.js?v=433d46814059';
-import {wardrobe} from './clothes.js?v=433d46814059';
-import {social,record} from './social.js?v=433d46814059';
-import {reward} from '../shared/finishes.js?v=433d46814059';
-import {preferences} from './preferences.js?v=433d46814059';
-import {describe} from '../shared/party.js?v=433d46814059';
-import {collection} from './collection.js?v=433d46814059';
-import {showcase} from './operator.js?v=433d46814059';
-import {mapId,angle,clamp,DT} from '../shared/arena.js?v=433d46814059';
-import {eye} from '../shared/movement.js?v=433d46814059';
-import {neutral} from '../shared/input.js?v=433d46814059';
-import {graphics} from './gl.js?v=433d46814059';
-import {yard} from './yard.js?v=433d46814059';
-import {menuCam,scene,hand} from './models.js?v=433d46814059';
-import {Prediction} from './prediction.js?v=433d46814059';
-import {el,shop,board,update} from './hud.js?v=433d46814059';
-import {enableAudio,play,volume} from './audio.js?v=433d46814059';
+import {radio} from './radio.js?v=c438df4c29fa';
+import {wardrobe} from './wardrobe.js?v=c438df4c29fa';
+import {social,record} from './social.js?v=c438df4c29fa';
+import {reward} from '../shared/finishes.js?v=c438df4c29fa';
+import {preferences} from './preferences.js?v=c438df4c29fa';
+import {describe} from '../shared/party.js?v=c438df4c29fa';
+import {collection} from './collection.js?v=c438df4c29fa';
+import {showcase} from './operator.js?v=c438df4c29fa';
+import {mapId,angle,clamp,DT} from '../shared/arena.js?v=c438df4c29fa';
+import {eye} from '../shared/movement.js?v=c438df4c29fa';
+import {neutral} from '../shared/input.js?v=c438df4c29fa';
+import {graphics} from './gl.js?v=c438df4c29fa';
+import {yard} from './yard.js?v=c438df4c29fa';
+import {menuCam,scene,hand} from './models.js?v=c438df4c29fa';
+import {Prediction} from './prediction.js?v=c438df4c29fa';
+import {el,shop,board,update} from './hud.js?v=c438df4c29fa';
+import {enableAudio,play,volume} from './audio.js?v=c438df4c29fa';
 
-import {roomMenu,mapSelect} from './lobby.js?v=433d46814059';
-import {bindTouch} from './touch.js?v=433d46814059';
+import {roomMenu,mapSelect} from './lobby.js?v=c438df4c29fa';
+import {bindTouch} from './touch.js?v=c438df4c29fa';
 
 const community=social();
 const browserMode=document.documentElement.dataset.local==='true';
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1025;
 document.documentElement.classList.toggle('touch',touch);
 el('pad').hidden=!touch;
-const practiceModule=browserMode?import('./local.js?v=433d46814059'):null;
+const practiceModule=browserMode?import('./local.js?v=c438df4c29fa'):null;
 let selectMap,closeRoom,online=false;
 let localSend=null,team=0,paused=false,dragLook=false;
 document.querySelectorAll('[data-team]').forEach(button=>button.onclick=()=>{
@@ -58,7 +58,7 @@ const inventory=collection({
     else if(browserMode&&!online) localSend?.({type:'partySettings',settings});
   }
 }),bag=inventory.bag;
-const hasFilm=radio(),styleView=wardrobe(bag);
+const inCinema=radio(),styleView=wardrobe(bag,inventory.update);
 let earnedTimer,roundKills=0;
 let socket,net,render,shot=false,fireTap=false,slot=0,action='',yaw=0,pitch=0;
 let arrived=0,last=0,step=0,view=0,uiTime=0,menuTime=0,shopCash=-1;
@@ -302,9 +302,18 @@ function frame(now) {
     if ((!covered&&now-menuTime>50)||!menuTime) {
       const t=now/1000;
       const preview=inventory.preview(t,settings);
-      const turn=styleView();
-      const hero=innerWidth>730||turn!=null?showcase(t,team,bag.selected('skin'),innerWidth/innerHeight,bag.agent,bag.loadout(),turn):null;
-      render(menuCam(t),null,preview||hero,settings,hasFilm());
+      const fitting=styleView(t,team);
+      const cinema=inCinema();
+      // Let the browser composite the movie at native speed. No repeated draw
+      // of the lobby hero or arena while the player watches video.
+      if(cinema&&!preview&&!fitting){menuTime=now;return;}
+      let model=preview||fitting;
+      if(!model&&!cinema){
+        const aspect=innerWidth/innerHeight;
+        const frame=innerWidth<=730?{x:0,y:-.4,z:-2.86}:null;
+        model=showcase(t,team,bag.selected('skin'),aspect,bag.agent,bag.loadout(),null,frame);
+      }
+      render(menuCam(t),null,model,settings);
       menuTime=now;
     }
     return;

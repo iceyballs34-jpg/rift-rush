@@ -1,14 +1,14 @@
-import {hatArt,shirtArt,fabric} from './clothes.js?v=433d46814059';
-import {clothing} from '../shared/finishes.js?v=433d46814059';
-import {core} from './core.js?v=433d46814059';
-import {gesture} from './inspect.js?v=433d46814059';
-import {faceplate,harness} from './suits.js?v=433d46814059';
-import {knifeArt} from './knives.js?v=433d46814059';
-import {Mesh} from './mesh.js?v=433d46814059';
-import {speed} from '../shared/movement.js?v=433d46814059';
-import {clamp} from '../shared/arena.js?v=433d46814059';
-import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=433d46814059';
-import {emitter,glove,skins,bladeTints} from './gear-art.js?v=433d46814059';
+import {hatArt,shirtArt,fabric} from './clothes.js?v=c438df4c29fa';
+import {clothing} from '../shared/finishes.js?v=c438df4c29fa';
+import {core} from './core.js?v=c438df4c29fa';
+import {gesture} from './inspect.js?v=c438df4c29fa';
+import {faceplate,harness} from './suits.js?v=c438df4c29fa';
+import {knifeArt} from './knives.js?v=c438df4c29fa';
+import {Mesh} from './mesh.js?v=c438df4c29fa';
+import {speed} from '../shared/movement.js?v=c438df4c29fa';
+import {clamp} from '../shared/arena.js?v=c438df4c29fa';
+import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=c438df4c29fa';
+import {emitter,glove,skins,bladeTints} from './gear-art.js?v=c438df4c29fa';
 
 const dark='#121c29',cloth='#253244',plate='#485b73',edge='#728499',black='#080f19';
 const trim=['#ff6125','#13c6e7'], glow=['#ffd780','#93ffff'];
@@ -16,6 +16,8 @@ const sections=new Map();
 function asset(key,build) {
   if(!sections.has(key)) {
     const part=new Mesh();
+    // Bound GPU staging memory even when paging through hundreds of outfits.
+    if(sections.size>=72)sections.delete(sections.keys().next().value);
     build(part);sections.set(key,part);
   }
   return sections.get(key);
@@ -201,11 +203,12 @@ export function operator(m,p,t,show=false,detail=false) {
 }
 
 const hero=new Mesh();
-export function showcase(t,team,skin,aspect,agent=0,outfit={},turn=null) {
+export function showcase(t,team,skin,aspect,agent=0,outfit={},turn=null,frame=null) {
   const fitting=turn!==null,portrait=fitting&&aspect<.96;
-  const z=portrait?-2.14:fitting?-1.87:-1.58;
+  const z=frame?.z??(portrait?-2.14:fitting?-1.87:-1.74);
   // Menu preview sits in camera space, separate from all gameplay geometry.
-  operator(hero.clear(),{...clothing(outfit),fitting,x:portrait?0:aspect*(fitting?.46:.348),y:portrait?-.90:-1.18,z,yaw:Math.PI+(turn??(.46+.076*Math.sin(t*.52))),pitch:0,id:0,team,skin,agent,
+  operator(hero.clear(),{...clothing(outfit),fitting,x:frame?.x??(portrait?0:aspect*(fitting?.46:.395)),y:frame?.y??(portrait?-.90:-1.18),z,yaw:Math.PI+(turn??(.46+.076*Math.sin(t*.52))),pitch:0,id:0,team,skin,agent,
     vx:0,vz:0,height:1.82,grounded:true,gun:team?'ion':'arc'},t,true,true);
+  hero.studio=!!frame?.offset;hero.shift=frame?.offset;
   return hero;
 }

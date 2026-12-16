@@ -1,6 +1,6 @@
 // Map art is generated around the same boxes used by the server and the radar.
-import {walls,sites,mapId} from '../shared/arena.js?v=433d46814059';
-import {Mesh} from './mesh.js?v=433d46814059';
+import {walls,sites,mapId} from '../shared/arena.js?v=c438df4c29fa';
+import {Mesh} from './mesh.js?v=c438df4c29fa';
 
 const sand='#efba85', cream='#ffdfa3', brick='#ae5840', jade='#157f80';
 const ice='#d9f1ff', slate='#334b75', blue='#518fcc', cyan='#6efbff';

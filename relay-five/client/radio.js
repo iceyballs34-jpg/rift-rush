@@ -2,7 +2,8 @@
 // without waiting for the complete song. Each track has one sound source.
 export const tracks=[
   ['LUCKI','More Than Ever',11],['J. Cole','Wet Dreamz',16],
-  ['Destroy Lonely','NOSTYLIST',11],['Aaron May','Let Go',12]
+  ['Destroy Lonely','NOSTYLIST',11],['Aaron May','Let Go',12],
+  ['ojivolta · earlonthebeat · Kanye West','2024',16],['BabyChiefDoit','The Viper',18]
 ];
 export function shuffle(last,random=Math.random){
   const a=tracks.map((_,i)=>i);
@@ -65,7 +66,11 @@ export function radio(){
     sound.textContent=v.muted?'Sound off':'Sound on';
     sound.setAttribute('aria-label',v.muted?'Enable music':'Mute music');
     backdrop.textContent=visible?'Map':'Video';
-    backdrop.title=visible?'Show arena behind operator':'Show video behind operator';
+    backdrop.title=visible?'Show operator and choose map':'Return to music video';
+    backdrop.setAttribute('aria-expanded',String(!visible));
+    lobby.classList.toggle('cinema',visible);
+    el('mapPicker').hidden=visible;
+    el('pilotChoice').hidden=visible;
     v.classList.toggle('showFilm',ready&&visible&&!lobby.hidden);
     bar.classList.toggle('spinning',ready&&wantsPlay);
   }
@@ -166,8 +171,8 @@ export function radio(){
   window.addEventListener('pagehide',()=>v.pause());
   window.addEventListener('pageshow',resume);
   new MutationObserver(resume).observe(lobby,{attributes:true,attributeFilter:['hidden']});
-  for(const id of ['choices','skyBar'])el(id).addEventListener('click',()=>{visible=false;update();});
-  el('skyChoice').addEventListener('change',()=>{visible=false;update();});
+  // The map switch alone changes the lobby layout, even during buffering.
+  // A separate fitting room can display an outfit without changing this setting.
   load();
-  return ()=>ready&&visible&&!lobby.hidden;
+  return ()=>visible;
 }

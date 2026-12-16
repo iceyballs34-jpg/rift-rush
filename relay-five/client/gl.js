@@ -1,6 +1,6 @@
-import {skyEffects} from './skies.js?v=433d46814059';
-import {coating} from './patterns.js?v=433d46814059';
-import {walls} from '../shared/arena.js?v=433d46814059';
+import {skyEffects} from './skies.js?v=c438df4c29fa';
+import {coating} from './patterns.js?v=c438df4c29fa';
+import {walls} from '../shared/arena.js?v=c438df4c29fa';
 // One directional depth map, simple procedural materials, atmospheric sky and fog.
 const textureNoise=`
 float hash(vec2 p){
@@ -25,7 +25,7 @@ layout(location=2) in vec3 color;
 layout(location=3) in float kind;
 uniform mat3 camera;
 uniform vec3 eye;
-uniform vec2 scale;
+uniform vec2 scale,modelShift;
 uniform highp int pass;
 out vec3 p,smoothNormal,tint;
 flat out float material;
@@ -36,6 +36,7 @@ void main(){
   vec3 v=pass==2?position:camera*(position-eye);
   float d=-v.z;
   gl_Position=vec4(v.xy*scale,1.0004*d-.05001,d);
+  if(pass==2)gl_Position.xy+=modelShift*d;
 }`;
 const fragment=`#version 300 es
 precision highp float;
@@ -454,7 +455,7 @@ void main(){col=vec4(1.);}`);
   loadMap(null,0);
   // Reduce pixel load on sustained slow frames. HUD and touch targets stay native.
   let quality=1,last=0,slow=0,fast=0,menuScale=1,menuLast=0;
-  function render(cam,scene,model,settings={},film=false) {
+  function render(cam,scene,model,settings={}) {
     const now=performance.now(), ms=now-last;
     if (scene&&last) {
       slow=ms>40?slow+1:0;
@@ -488,12 +489,10 @@ void main(){col=vec4(1.);}`);
     gl.enable(gl.DEPTH_TEST); view(world,cam.fov);
     gl.uniform3f(gl.getUniformLocation(world,'eye'),cam.x,cam.y,cam.z);
     gl.uniform1f(gl.getUniformLocation(world,'clock'),(now/1000)%3600);
+    gl.uniform2f(gl.getUniformLocation(world,'modelShift'),...(model?.shift||[0,0]));
     gl.uniform1f(gl.getUniformLocation(world,'flourish'),model?.progress||0);
     gl.uniform1f(gl.getUniformLocation(world,'energy'),(settings.intensity??85)/100);
-    if(film&&!scene&&!model?.studio){
-      // The HTML video sits below the transparent operator pass.
-      gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-    }else{
+    {
       if(!model?.studio)draw(1);
       if (scene) draw(1,scene);
       view(sky,cam.fov);

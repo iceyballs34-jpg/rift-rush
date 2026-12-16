@@ -1,6 +1,7 @@
-import {wraps,knives,price,reward,validIndex,agents,clothing} from '../shared/finishes.js?v=433d46814059';
+import {wraps,knives,price,reward,validIndex,agents,clothing} from '../shared/finishes.js?v=c438df4c29fa';
+import {apparel} from '../shared/apparel.js?v=c438df4c29fa';
 const key='relay-five.inventory.1';
-const types={skin:wraps,blade:knives};
+const types={skin:wraps,blade:knives,...apparel};
 const natural=n=>Number.isSafeInteger(n)&&n>=0?Math.min(n,999999999):0;
 
 // Device-local cosmetics. Never accept a balance or an unlock list from a host.
@@ -17,11 +18,12 @@ export function wallet(storage) {
     if(persistent) try{storage.setItem(key,JSON.stringify(data));}catch{persistent=false;}
   }
   const starter={skin:[0,1,119],blade:[0,230]};
+  const cost=(kind,i)=>apparel[kind]?.[i]?.price??price;
   const valid=(kind,i)=>Object.hasOwn(types,kind)&&Number.isInteger(i)&&i>=0&&i<types[kind].length;
-  const has=(kind,i)=>valid(kind,i)&&(starter[kind].includes(i)||
+  const has=(kind,i)=>valid(kind,i)&&(starter[kind]?.includes(i)||cost(kind,i)===0||
     (Array.isArray(data.owned)&&data.owned.includes(kind+i)));
-  const selected=kind=>has(kind,data[kind])?data[kind]:(kind==='skin'?119:230);
-  const loadout=()=>({...clothing(data),skin:selected('skin'),blade:selected('blade'),agent:validIndex(agents,data.agent??1)});
+  const selected=kind=>has(kind,data[kind])?data[kind]:(kind==='skin'?119:kind==='blade'?230:0);
+  const loadout=()=>({...clothing({hat:selected('hat'),shirt:selected('shirt')}),skin:selected('skin'),blade:selected('blade'),agent:validIndex(agents,data.agent??1)});
   const favorite=(kind,i)=>valid(kind,i)&&Array.isArray(data.stars)&&data.stars.includes(kind+i);
   const preset=n=>Number.isInteger(n)&&n>=0&&n<3&&Array.isArray(data.outfits)?data.outfits[n]:null;
   function grant(n){
@@ -34,7 +36,11 @@ export function wallet(storage) {
     has,selected,read,grant,
     loadout,favorite,
     get agent(){return loadout().agent;},
-    dress(hat,shirt){read();Object.assign(data,{hat:0,shirt:0},clothing({hat,shirt}));save();},
+    dress(hat,shirt){
+      read();
+      if(!has('hat',hat)||!has('shirt',shirt))return false;
+      Object.assign(data,{hat,shirt});save();return true;
+    },
     operator(id){read();data.agent=validIndex(agents,id);save();},
     star(kind,i){
       read();
@@ -53,7 +59,7 @@ export function wallet(storage) {
     wear(n){
       read();
       const kit=preset(n);
-      if(!kit||!has('skin',kit.skin)||!has('blade',kit.blade))return false;
+      if(!kit||!has('skin',kit.skin)||!has('blade',kit.blade)||!has('hat',kit.hat??0)||!has('shirt',kit.shirt??0))return false;
       Object.assign(data,{hat:0,shirt:0},clothing(kit));
       data.skin=kit.skin;data.blade=kit.blade;data.agent=validIndex(agents,kit.agent);
       save();return true;
@@ -62,8 +68,9 @@ export function wallet(storage) {
       if(!Object.hasOwn(types,kind)||validIndex(types[kind],i)!==i) return false;
       read();
       if(!has(kind,i)){
-        if(natural(data.coins)<price) return false;
-        data.coins-=price;
+        const amount=cost(kind,i);
+        if(natural(data.coins)<amount) return false;
+        data.coins-=amount;
         data.owned=[...(Array.isArray(data.owned)?data.owned:[]),kind+i];
       }
       data[kind]=i;save();return true;

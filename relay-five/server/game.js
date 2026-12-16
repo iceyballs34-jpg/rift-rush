@@ -1,10 +1,10 @@
-import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=433d46814059';
-import {move,eye} from '../shared/movement.js?v=433d46814059';
-import {act,beam,trace,equip,equipped,catalog,allowed} from '../shared/equipment.js?v=433d46814059';
-import {neutral} from '../shared/input.js?v=433d46814059';
-import {advanceRound,player,resetMatch} from './rounds.js?v=433d46814059';
-import {think} from './bots.js?v=433d46814059';
-import {effects,launch,damage} from './effects.js?v=433d46814059';
+import {useMap,mapId,clear,flat,clamp,direction,point,dot,distance} from '../shared/arena.js?v=c438df4c29fa';
+import {move,eye} from '../shared/movement.js?v=c438df4c29fa';
+import {act,beam,trace,equip,equipped,catalog,allowed} from '../shared/equipment.js?v=c438df4c29fa';
+import {neutral} from '../shared/input.js?v=c438df4c29fa';
+import {advanceRound,player,resetMatch} from './rounds.js?v=c438df4c29fa';
+import {think} from './bots.js?v=c438df4c29fa';
+import {effects,launch,damage} from './effects.js?v=c438df4c29fa';
 
 export function game(arena,duel=false,size=5) {
   size=duel?1:[2,3,4,5].includes(size)?size:5;

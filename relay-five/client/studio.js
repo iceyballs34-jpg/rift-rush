@@ -1,7 +1,7 @@
-import {knives,wraps,price,agents,baseKnives,baseWraps,modelSkin,modelCount,palettes,families} from '../shared/finishes.js?v=433d46814059';
-import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=433d46814059';
-import {HZ} from '../shared/arena.js?v=433d46814059';
-import {displayItem,tryOn,PREVIEW_LOOP} from './models.js?v=433d46814059';
+import {knives,wraps,price,agents,baseKnives,baseWraps,modelSkin,modelCount,palettes,families} from '../shared/finishes.js?v=c438df4c29fa';
+import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=c438df4c29fa';
+import {HZ} from '../shared/arena.js?v=c438df4c29fa';
+import {displayItem,tryOn,PREVIEW_LOOP} from './models.js?v=c438df4c29fa';
 
 const lists={skin:wraps,blade:knives};
 const el=id=>document.getElementById(id);
@@ -199,7 +199,7 @@ export function studio(bag,update){
     el('lobby').classList.add('viewing');panel.showModal();
   }
   el('openCloset').onclick=open;
-  panel.onclose=()=>el('lobby').classList.remove('viewing');
+  panel.onclose=()=>{if(!el('wardrobe').open)el('lobby').classList.remove('viewing');};
   el('closeCloset').onclick=()=>panel.close();
   function preview(t,prefs){
     if(!panel.open||index===undefined)return null;

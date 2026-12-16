@@ -1,8 +1,8 @@
-import {ambience} from './districts.js?v=433d46814059';
-import {districts} from '../shared/districts.js?v=433d46814059';
+import {ambience} from './districts.js?v=c438df4c29fa';
+import {districts} from '../shared/districts.js?v=c438df4c29fa';
 // Decorative geometry above the play space or flush with the floor. These
 // meshes have no collision, hitboxes, audio or radar presence.
-import {sites,duelMap,mapId} from '../shared/arena.js?v=433d46814059';
+import {sites,duelMap,mapId} from '../shared/arena.js?v=c438df4c29fa';
 const ink='#172436',alloy='#708295',ivory='#ffeed0',ice='#89f8ff';
 const tau=Math.PI*2;
 function dish(m,x,z,angle){

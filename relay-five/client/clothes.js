@@ -1,9 +1,13 @@
-import {hats,shirts} from '../shared/finishes.js?v=433d46814059';
+import {apparel} from '../shared/apparel.js?v=c438df4c29fa';
+import {headpiece} from './millinery.js?v=c438df4c29fa';
+import {garment} from './tailor.js?v=c438df4c29fa';
 const black='#131525',tan='#ae5827',gold='#ffbf58',white='#f6faff',tau=2*Math.PI;
 export const fabric=[null,'#f4efe4','#171126','#872544','#253964','#151819','#37212e','#1c898d','#3c267b'];
+for(const item of apparel.shirt.slice(fabric.length))fabric.push(item.base);
 const thread=[null,'#db2a45','#ff85bc',white,'#69fff4','#efebdf','#ff7932','#ffffcd','#acafff'];
 // Head-local accessories replace projecting crests. No collision is attached.
 export function hatArt(m,id){
+  if(id>7)return headpiece(m,apparel.hat[id]);
   const base=[null,tan,black,'#f65736','#d2eeff','#ffbc40','#ba9bff','#3b295d'][id];
   const accent=id===2?'#aa7aff':gold;
   if(id<=2){
@@ -65,6 +69,7 @@ function print(m,word,c,unit){
   }));
 }
 export function shirtArt(m,id,side){
+  if(id>8)return garment(m,apparel.shirt[id],side);
   const base=fabric[id],c=thread[id];
   m.loft(0,0,0,[[.067,.48,.368],[.226,.459,.381],[.47,.55,.427],[.66,.538,.423],[.731,.355,.275]],base,6,'y',.22);
   m.tube(0,.718,0,.172,.043,c,'y',18,6);
@@ -90,21 +95,4 @@ export function shirtArt(m,id,side){
       });
     });
   }
-}
-export function wardrobe(bag){
-  const el=id=>document.getElementById(id),panel=el('wardrobe');
-  const hat=el('hatList'),tee=el('teeList'),turn=el('turnPilot');
-  hats.forEach((name,i)=>hat.add(new Option(name,i)));
-  shirts.forEach((name,i)=>tee.add(new Option(name,i)));
-  function equip(h,s){hat.value=h;tee.value=s;bag.dress(h,s);}
-  hat.onchange=tee.onchange=()=>equip(+hat.value,+tee.value);
-  el('randomDress').onclick=()=>equip(1+Math.floor(Math.random()*(hats.length-1)),1+Math.floor(Math.random()*(shirts.length-1)));
-  el('resetDress').onclick=()=>{equip(0,0);turn.value=0;};
-  el('openWardrobe').onclick=()=>{
-    const v=bag.loadout();hat.value=v.hat||0;tee.value=v.shirt||0;turn.value=0;
-    el('lobby').classList.add('viewing');panel.showModal();
-  };
-  el('dressDone').onclick=()=>panel.close();
-  panel.onclose=()=>el('lobby').classList.remove('viewing');
-  return ()=>panel.open?Number(turn.value)*Math.PI/180:null;
 }

@@ -1,5 +1,5 @@
-import {stats,validTag} from './career.js?v=433d46814059';
-import {alias} from './directory.js?v=433d46814059';
+import {stats,validTag} from './career.js?v=c438df4c29fa';
+import {alias} from './directory.js?v=c438df4c29fa';
 export const boardURL='https://relay-five-standings.husheddock2.chatgpt.site';
 const api=boardURL+'/api/board';
 export function readBoard(data){

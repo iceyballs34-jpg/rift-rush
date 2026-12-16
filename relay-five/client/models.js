@@ -1,16 +1,16 @@
-import {core} from './core.js?v=433d46814059';
-import {beacons} from './world-art.js?v=433d46814059';
-import {skins,bladeTints} from './gear-art.js?v=433d46814059';
-import {knifeArt} from './knives.js?v=433d46814059';
-import {bladeModel} from '../shared/finishes.js?v=433d46814059';
-import {constellation} from './frames.js?v=433d46814059';
-import {gesture,bladeGesture,envelope} from './inspect.js?v=433d46814059';
-import {operator} from './operator.js?v=433d46814059';
-import {emitter,sleeve,glove,sizeOf} from './gear-art.js?v=433d46814059';
-import {maps,mapId,HZ} from '../shared/arena.js?v=433d46814059';
-import {Mesh} from './mesh.js?v=433d46814059';
-import {speed} from '../shared/movement.js?v=433d46814059';
-import {catalog,equipped,INSPECT_TICKS} from '../shared/equipment.js?v=433d46814059';
+import {core} from './core.js?v=c438df4c29fa';
+import {beacons} from './world-art.js?v=c438df4c29fa';
+import {skins,bladeTints} from './gear-art.js?v=c438df4c29fa';
+import {knifeArt} from './knives.js?v=c438df4c29fa';
+import {bladeModel} from '../shared/finishes.js?v=c438df4c29fa';
+import {constellation} from './frames.js?v=c438df4c29fa';
+import {gesture,bladeGesture,envelope} from './inspect.js?v=c438df4c29fa';
+import {operator} from './operator.js?v=c438df4c29fa';
+import {emitter,sleeve,glove,sizeOf} from './gear-art.js?v=c438df4c29fa';
+import {maps,mapId,HZ} from '../shared/arena.js?v=c438df4c29fa';
+import {Mesh} from './mesh.js?v=c438df4c29fa';
+import {speed} from '../shared/movement.js?v=c438df4c29fa';
+import {catalog,equipped,INSPECT_TICKS} from '../shared/equipment.js?v=c438df4c29fa';
 
 
 const dark='#15212f',metal='#344358',rubber='#0c141e',white='#e6e8e3',mint='#36ffd1';

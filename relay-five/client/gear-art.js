@@ -1,7 +1,7 @@
-import {dressFrame,revealFrame} from './frames.js?v=433d46814059';
-import {wraps,knives} from '../shared/finishes.js?v=433d46814059';
-import {Mesh} from './mesh.js?v=433d46814059';
-import {catalog} from '../shared/equipment.js?v=433d46814059';
+import {dressFrame,revealFrame} from './frames.js?v=c438df4c29fa';
+import {wraps,knives} from '../shared/finishes.js?v=c438df4c29fa';
+import {Mesh} from './mesh.js?v=c438df4c29fa';
+import {catalog} from '../shared/equipment.js?v=c438df4c29fa';
 
 // Art dimensions for the fictional equipment. The same mesh is used for the
 // first person view, the opponent's hands, the lobby and dropped pickups.
