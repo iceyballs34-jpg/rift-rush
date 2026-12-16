@@ -1,7 +1,8 @@
-import {bladeGesture,ramp} from './inspect.js?v=6d35b87a03ed';
-import {constellation} from './frames.js?v=6d35b87a03ed';
+import {relic} from './relics.js?v=0ceccbcf95ab';
+import {bladeGesture,ramp} from './inspect.js?v=0ceccbcf95ab';
+import {constellation} from './frames.js?v=0ceccbcf95ab';
 // Decorative energy blades. All positions here are local to a moving palm.
-import {knives,bladeModel} from '../shared/finishes.js?v=6d35b87a03ed';
+import {knives,bladeModel} from '../shared/finishes.js?v=0ceccbcf95ab';
 const dark='#1a2035',ice='#f1faff',steel='#48587b',tau=2*Math.PI;
 export const ease=ramp;
 function line(m,a,b,r,c,kind=3){
@@ -232,7 +233,8 @@ export function knifeArt(m,id,_color,progress=0,draw=0,style='cinematic',energy=
   m.local(px,py+slide,0,-g.tilt,g.bank,spin,()=>{
     m.local(-px,-py,0,0,0,0,()=>{
       const first=m.count;
-      if(id>=8)artifact(m,id,c,base,phase);
+      if(id>=12)relic(m,id-12,c,base,phase,display);
+      else if(id>=8)artifact(m,id,c,base,phase);
       else if(ring)talon(m,c,base,id===6);
       else if(wing)wings(m,fan,c,id===5);
       else prism(m,id,c,base,phase);

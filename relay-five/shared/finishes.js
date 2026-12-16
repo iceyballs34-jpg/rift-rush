@@ -21,7 +21,10 @@ export const knives=[
 // Names and colors are shared by search, card art, the renderer and the host.
 export const families=['Topography','Afterburn','Koi','Gridline','Meteor','Peacock',
   'Marble','Turbine','Tapestry','Halftone','Faultline','Monsoon','Vector','Vortex',
-  'Pixel','Tiger','Opal','Circuit','Dune','Nebula','Prism','Scales','Echo','Blossom'];
+  'Pixel','Tiger','Opal','Circuit','Dune','Nebula','Prism','Scales','Echo','Blossom',
+  'Starlace','Magma Flow','Snowglass','Heartbeat','Supernova','Strata','Moon Garden','Halos',
+  'Houndstooth','Lattice','Turbo','Pulsewave','Eclipse','Solar Winds','Toothwave','Rayburst',
+  'Constellations','Liquid Chrome','Thunder','Pinwheel'];
 // Display name, glint, shadow, midtone
 export const palettes=[
   ['Sakura','#fff2ea','#2c102b','#ff498d'],['Magma','#ffdc50','#200a19','#ff3012'],
@@ -37,15 +40,29 @@ export const palettes=[
   ['Dusk','#ffa58b','#281354','#c13dc8'],['Ceramic','#fafff9','#071743','#325cd2'],
   ['Mint','#eefff2','#134449','#5df0b1'],['Infrared','#fff6ce','#1b0918','#ff004d']
 ];
-export const agents=['Vanguard','Ronin','Specter','Aegis'];
+export const agents=['Vanguard','Ronin','Specter','Aegis','Jackal','Halo','Rook','Wraith','Atlas','Siren','Quasar','Corsair'];
 export const baseKnives=knives.length,baseWraps=wraps.length;
 export const coatId=(pattern,palette)=>baseWraps+pattern*palettes.length+palette;
 for(const family of families)for(const [name,a,b,mid] of palettes){
   wraps.push([name+' '+family,a,b,family,mid]);
 }
 for(let model=0;model<baseKnives;model++)for(const [i,[name,a,b,mid]] of palettes.entries()){
-  const pattern=(model*5+i*7)%families.length;
+  const pattern=(model*5+i*7)%24;
   knives.push([name+' '+knives[model][0],a,b,knives[model][0],mid,model,coatId(pattern,i)]);
+}
+// The original 300 IDs stay in their original order. Each new silhouette
+// has one base finish and 24 variations, appended after that catalog.
+export const relicNames=['Sun Saber','Lotus Edge','Serpent','Razorwing','Lunar Fang','Twin Star',
+  'Frostbite','Split Comet','Sun Hammer','Void Maul','Orbit Axe','Moon Scythe','Storm Staff',
+  'Prism Wand','Flux Baton','Vesper Fan','Solar Disc','Aether Claw','Gale Glaive','Arc Gauntlet'];
+export const modelCount=baseKnives+relicNames.length;
+export const modelSkin=i=>i<baseKnives?i:300+(i-baseKnives)*25;
+for(const [j,model] of relicNames.entries()){
+  const [,glow,shadow]=palettes[(j*5+1)%palettes.length];
+  knives.push([model,glow,shadow,model,null,j+baseKnives,0]);
+  for(const [i,[name,a,b,mid]] of palettes.entries()){
+    knives.push([name+' '+model,a,b,model,mid,j+baseKnives,coatId(24+(j*3+i*7)%20,i)]);
+  }
 }
 export const bladeModel=id=>knives[id]?.[5]??id;
 export const price=200, reward=20;

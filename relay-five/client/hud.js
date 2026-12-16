@@ -1,7 +1,7 @@
-import {knives} from '../shared/finishes.js?v=6d35b87a03ed';
-import {maps,sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js?v=6d35b87a03ed';
-import {eye} from '../shared/movement.js?v=6d35b87a03ed';
-import {catalog,equipped,scatter} from '../shared/equipment.js?v=6d35b87a03ed';
+import {knives} from '../shared/finishes.js?v=0ceccbcf95ab';
+import {maps,sites,walls,flat,clamp,siteAt,crossesSmoke} from '../shared/arena.js?v=0ceccbcf95ab';
+import {eye} from '../shared/movement.js?v=0ceccbcf95ab';
+import {allowed,catalog,equipped,scatter} from '../shared/equipment.js?v=0ceccbcf95ab';
 
 export const el=id=>document.getElementById(id);
 const html=(id,v)=>{if (el(id).innerHTML!==v) el(id).innerHTML=v;};
@@ -74,7 +74,7 @@ export function shop(s) {
   for (const category of ['Pistols','SMGs','Rifles','Scoped','Gear','Grenades']) {
     body+='<div><h4>'+category+'</h4>';
     for (const [id,v] of Object.entries(catalog)) {
-      if (v.group!==category||(s.duel&&id==='kit')) continue;
+      if (!allowed(p.team,id)||v.group!==category||(s.duel&&id==='kit')) continue;
       const owned=p.inv.some(h=>h?.id===id)||p.util.includes(id)||
         (id==='vest'&&p.armor===100)||(id==='helm'&&p.helmet&&p.armor===100)||(id==='kit'&&p.kit);
       const restricted=id==='kit'&&!p.team;
@@ -90,7 +90,7 @@ export function shop(s) {
   html('shop',body+'</div><aside>Purchases replace the item in the same slot. Select the utility slot to cycle items.</aside>');
 }
 export function board(s) {
-  let body='<div class="heading">'+maps[s.arena].name+(s.duel?' / DUEL':'')+' <small>ROUND '+s.number+' &nbsp; / &nbsp; FIRST TO 7</small></div>';
+  let body='<div class="heading">'+maps[s.arena].name+(s.duel?' / DUEL':'')+' <small>ROUND '+s.number+' &nbsp; / 14 &nbsp; · HALF '+(s.number>7?2:1)+'</small></div>';
   for (const i of [0,1]) {
     body+='<table><thead><tr class="t'+i+'"><th>'+label(s,i)+' &nbsp; '+s.score[i]+'</th><th>K</th><th>D</th><th>A</th><th>★ MVP</th><th>CASH</th><th>PING</th></tr></thead><tbody>';
     for (const a of s.board.filter(a=>a.team===i).sort((a,b)=>b.kills-a.kills)) {
@@ -114,19 +114,22 @@ export function update(s,p,fx,now) {
     ' <small>/ '+h.reserve+'</small>':h.id==='knife'?(knives[p.blade]||knives[0])[0]:catalog[h.id].name)+'</strong>');
   let msg='',hint='';
   if (s.phase==='over') {
-    msg=s.winner===null?'<b>DRAW</b><br>Equal health':'<b class="t'+s.winner+'">'+label(s,s.winner)+' WINS '+(s.score[s.winner]>=7?'THE MATCH':'')+'</b><br>'+
+    msg=s.winner===null?'<b>DRAW</b><br>Equal health':'<b class="t'+s.winner+'">'+label(s,s.winner)+' WINS '+('ROUND '+s.number)+'</b><br>'+
       s.reason+' &nbsp; · &nbsp; ★ '+s.star;
+    if(s.number===7)msg+='<br>HALFTIME · SWITCHING SIDES';
+    if(s.result)msg='';
   } else if (s.phase==='freeze') {
     msg=touch?'':('ROUND '+s.number+' &nbsp; · &nbsp; <kbd>B</kbd> BUY'+(practice&&!s.room?' &nbsp; <kbd>ENTER</kbd> READY':''));
 
-    hint=s.duel?'1v1 · Elimination · First to 7':p.team?'Defend sites A and B':p.inv[5]?'Carry the core to A or B':'Protect the core carrier';
+    hint=s.number===8?'Sides switched · New loadout':s.duel?'1v1 · Elimination · 14 rounds':p.team?'Defend sites A and B':p.inv[5]?'Carry the core to A or B':'Protect the core carrier';
   } else if (s.bomb) msg='CORE ACTIVE &nbsp; / &nbsp; '+s.bomb.site;
-  if (!s.me.alive) hint=s.watch?'Spectating '+p.name:'Waiting for the next round';
+  if (s.result)hint='';
+  else if (!s.me.alive) hint=s.watch?'Spectating '+p.name:'Waiting for the next round';
   else if (p.task) hint=p.task+' in progress';
   else if (s.bomb&&p.team&&flat(p,s.bomb)<2.05) hint='Hold E to defuse';
   else if (p.inv[5]&&siteAt(p)) hint='Hold E to plant the core';
   else {
-    const drop=s.drops.find(d=>flat(p,d)<1.6&&d.held.id!=='core');
+    const drop=s.drops.find(d=>flat(p,d)<1.6&&d.held.id!=='core'&&allowed(p.team,d.held.id));
     if (drop) hint='X  ·  Pick up '+catalog[drop.held.id].name;
     else if (h.reserve&&!h.ammo) hint='R  ·  Reload';
   }

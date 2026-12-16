@@ -1,12 +1,14 @@
 // Procedural set dressing. Playable volumes come exclusively from shared/arena.
 // Background structures are placed outside the bounds of both court sizes.
-import {walls,sites,mapId,duelMap} from '../shared/arena.js?v=6d35b87a03ed';
-import {Mesh} from './mesh.js?v=6d35b87a03ed';
+import {walls,sites,mapId,duelMap} from '../shared/arena.js?v=0ceccbcf95ab';
+import {frontierColors,structure,horizon,drift} from './frontiers.js?v=0ceccbcf95ab';
+import {Mesh} from './mesh.js?v=0ceccbcf95ab';
 
 const midnight='#172039',brass='#ffc470',red='#ca3635',ink='#0c1427',pink='#ff4bac',
   ice='#64faff',white='#ebffff',sea='#247588',pearl='#a1d4d8',tau=2*Math.PI;
 const sides=[-1,1];
 const palette={
+  ...frontierColors,
   lantern:['#847080','#995251','#39273d','#ff923d'],
   undertow:['#54788d','#45718c','#172e4b',ice],
   highrise:['#524969','#64577e','#25233f',pink]
@@ -179,7 +181,7 @@ function skyline(m,r){
 export function districtYard(sign){
   const m=new Mesh(),[floor,wall,edge,lit]=palette[mapId];
   m.box(0,-.12,0,100,.24,100,floor,1);
-  const hall={lantern:shrine,undertow:observatory,highrise:tower}[mapId];
+  const hall={lantern:shrine,undertow:observatory,highrise:tower}[mapId]||((m,b)=>structure(m,b,mapId,faces));
   // A different center stripe for each route, with light strips leading
   // toward both spawns. Leave the middle clear in the smaller courts.
   const lane=duelMap?8.85:21.95,depth=duelMap?13:25;
@@ -217,7 +219,8 @@ export function districtYard(sign){
     }
   }
   const radius=duelMap?20:37;
-  ({lantern:templeHills,undertow:reef,highrise:skyline})[mapId](m,radius);
+  if(frontierColors[mapId])horizon(m,radius,mapId);
+  else ({lantern:templeHills,undertow:reef,highrise:skyline})[mapId](m,radius);
   for(const site of sites){
     const color=site.name==='A'?'#ff7346':'#46eaff';
     for(let j=0;j<40;j++)m.local(site.x,.02,site.z,j*tau/40,0,0,()=>{
@@ -231,6 +234,7 @@ export function districtYard(sign){
 // These inexpensive moving silhouettes never enter the collision scene.
 export function ambience(m,t){
   const radius=duelMap?11:24;
+  if(frontierColors[mapId])return drift(m,t,mapId,radius);
   if(mapId==='highrise'){
     const x=(t*8)%106-53;
     for(let j=-1;j<=1;j++){

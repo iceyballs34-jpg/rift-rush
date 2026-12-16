@@ -1,20 +1,21 @@
-import {knives,wraps,price,agents,baseKnives,baseWraps,palettes,families} from '../shared/finishes.js?v=6d35b87a03ed';
-import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=6d35b87a03ed';
-import {HZ} from '../shared/arena.js?v=6d35b87a03ed';
-import {displayItem,tryOn,PREVIEW_LOOP} from './models.js?v=6d35b87a03ed';
+import {knives,wraps,price,agents,baseKnives,baseWraps,modelSkin,modelCount,palettes,families} from '../shared/finishes.js?v=0ceccbcf95ab';
+import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=0ceccbcf95ab';
+import {HZ} from '../shared/arena.js?v=0ceccbcf95ab';
+import {displayItem,tryOn,PREVIEW_LOOP} from './models.js?v=0ceccbcf95ab';
 
 const lists={skin:wraps,blade:knives};
 const el=id=>document.getElementById(id);
 const group=(kind,row)=>row[3]||(kind==='skin'?'Originals':row[0]);
-const titles={skin:'Gun wraps',blade:'Knives'};
+const titles={skin:'Gun wraps',blade:'Melee'};
 
 // Introduce one example from each pattern or silhouette before the rest of
 // the catalog. Stable numeric IDs remain independent of display order.
 export function order(kind){
   const start=kind==='skin'?baseWraps:baseKnives;
-  const picks=kind==='skin'?[119,39,8,180,317,582,282,75]:[230,2,1,279,211,254,6,5];
+  const picks=kind==='skin'?[599,845,975,1046,1071,119,39,8]:[534,581,629,777,326,759,230,2];
   const priority=new Set(picks);
-  for(let i=0;i<lists[kind].length-start;i+=palettes.length){
+  if(kind==='blade')for(let j=0;j<modelCount;j++)priority.add(modelSkin(j));
+  else for(let i=0;i<lists[kind].length-start;i+=palettes.length){
     priority.add(start+i+((i/palettes.length)*11+3)%palettes.length);
   }
   for(const i of lists[kind].keys())priority.add(i);

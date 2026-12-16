@@ -1,11 +1,15 @@
-import {dressFrame,revealFrame} from './frames.js?v=6d35b87a03ed';
-import {wraps,knives} from '../shared/finishes.js?v=6d35b87a03ed';
-import {Mesh} from './mesh.js?v=6d35b87a03ed';
-import {catalog} from '../shared/equipment.js?v=6d35b87a03ed';
+import {dressFrame,revealFrame} from './frames.js?v=0ceccbcf95ab';
+import {wraps,knives} from '../shared/finishes.js?v=0ceccbcf95ab';
+import {Mesh} from './mesh.js?v=0ceccbcf95ab';
+import {catalog} from '../shared/equipment.js?v=0ceccbcf95ab';
 
 // Art dimensions for the fictional equipment. The same mesh is used for the
 // first person view, the opponent's hands, the lobby and dropped pickups.
 const designs={
+  mote:[.247,'#2bacc4',2],iris:[.318,'#a980d9',1],
+  bolt:[.39,'#b38e39',3],kite:[.335,'#65e0df',1],lumen:[.422,'#fff48a',0],
+  solar:[.477,'#fe804a',0],onyx:[.55,'#68688c',3],quartz:[.501,'#ffe3e4',2],flare:[.59,'#ed6255',1],
+  prism:[.563,'#7687ba',1],novaX:[.625,'#dc92e6',2],ray:[.576,'#75f2d6',3],
   pip:  [.274,'#75859a',0],dash:[.235,'#40b7ad',1],pulse:[.30,'#9c7bd5',2],nova:[.33,'#ebdfc4',3],
   zip:  [.375,'#607896',0],wisp:[.364,'#c0ccdb',1],surge:[.416,'#97ab63',2],
   comet:[.48,'#36a3a1',2],arc:[.52,'#657a92',0],ion:[.50,'#d9e6ef',1],forge:[.56,'#bb6941',3],

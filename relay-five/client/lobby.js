@@ -1,7 +1,7 @@
-import {maps,mapId,sites,walls,useMap} from '../shared/arena.js?v=6d35b87a03ed';
-import {describe} from '../shared/party.js?v=6d35b87a03ed';
-import {onlineMenu} from './online.js?v=6d35b87a03ed';
-import {yard} from './yard.js?v=6d35b87a03ed';
+import {maps,mapId,sites,walls,useMap} from '../shared/arena.js?v=0ceccbcf95ab';
+import {describe} from '../shared/party.js?v=0ceccbcf95ab';
+import {onlineMenu} from './online.js?v=0ceccbcf95ab';
+import {yard} from './yard.js?v=0ceccbcf95ab';
 const el=id=>document.getElementById(id);
 
 // Redraw the actual collision layout, including the two objective locations.
@@ -44,20 +44,20 @@ export function mapSelect(renderer) {
   return select;
 }
 
-export function roomMenu({profile,play,onStart,onLeave,admin}) {
+export function roomMenu({profile,play,onStart,onLeave,admin,social,leave,playing}) {
   const modal=el('room');
-  let room=null,session=0,entered=false;
+  let size=5,room=null,session=0,entered=false;
   let preference=-1,duel=false,automatic=null,timeout,party=false;
-  const status=onlineMenu(info=>connect(info.host,info.mode==='1v1',info),admin.enabled);
+  const status=onlineMenu(info=>connect(info.host,info.mode==='1v1',info),admin.enabled,social);
   const sides=[...document.querySelectorAll('[data-side]')];
   sides.forEach((btn,i)=>btn.onclick=()=>{
     preference=i-1;
     for (const other of sides) other.setAttribute('aria-pressed',String(other===btn));
   });
-  const library=import('./rooms.js?v=6d35b87a03ed');
+  const library=import('./rooms.js?v=0ceccbcf95ab');
   async function share(button) {
     if(!room||automatic) return;
-    const link=(await library).invitation(room.code,duel,party);
+    const link=(await library).invitation(room.code,duel,party,size);
     try {await navigator.clipboard.writeText(link);button.textContent='Copied';}
     catch {button.textContent='Share the code';}
     setTimeout(()=>button.textContent='Copy link',2200);
@@ -77,21 +77,22 @@ export function roomMenu({profile,play,onStart,onLeave,admin}) {
     el('roomError').textContent='';
     el('roomCode').value=code;el('guestName').value=profile().name;
     duel=new URLSearchParams(location.hash.slice(1)).get('mode')==='duel';
+    size=duel?1:Number(new URLSearchParams(location.hash.slice(1)).get('size'))||5;
     party=new URLSearchParams(location.hash.slice(1)).get('party')==='1';
     el('ruleBanner').hidden=!party;
-    el('ruleBanner').textContent='Party room · The host can change aim, jumps and visual effects.';
+    el('ruleBanner').textContent='Party room · The host can change flight, aim, jumps and visual effects.';
     el('guestSide').hidden=duel;
     el('roomTitle').textContent=duel?'Join 1v1':'Join room';
     el('findRoom').hidden=false;el('waiting').hidden=true;
     if(!modal.open) modal.showModal();
   }
-  async function connect(host,one=false,info=null) {
+  async function connect(host,one=false,info=null,n=5) {
     if (room) return;
     automatic=info;
     if(info) party=!!info.party;
     else if(host) party=admin.enabled()&&el('hostParty').checked;
     el('partyAdmin').hidden=!host||!party||!admin.enabled();
-    if(host||info) duel=one;
+    if(host||info){duel=one;size=one?1:info?Number(info.mode[0]):n;}
     if(!info) status('game');
     const id=++session;
     const {connectRoom,validCode}=await library;
@@ -103,11 +104,11 @@ export function roomMenu({profile,play,onStart,onLeave,admin}) {
     el('findRoom').hidden=true;el('waiting').hidden=false;
     el('roomMap').textContent='';el('people').replaceChildren();
     el('startRoom').hidden=!host||!!info;el('invite').hidden=!host||!!info;
-    el('privacy').hidden=!!info;
+    el('privacy').hidden=!!info;el('roomFriends').hidden=!!info;
     if(info) el('roomTitle').textContent='Online only · '+info.mode;
     el('duelInfo').hidden=!duel;
     el('startRoom').disabled=duel;
-    const player={...profile(),duel};
+    const player={...profile(),duel,size};
     if(info) {player.name=info.name;player.team=-1;}
     else if(!host) {player.name=el('guestName').value;player.team=preference;}
     function fail(reason) {
@@ -125,12 +126,14 @@ export function roomMenu({profile,play,onStart,onLeave,admin}) {
           if(info&&!!r.party!==!!info.party) return fail('Unexpected queue rules.');
           party=!!r.party;el('ruleBanner').hidden=!party;
           el('ruleBanner').textContent='Party room · '+describe(r.party)+' · The host can change effects.';
-          duel=r.duel===true;
+          duel=r.duel===true;size=r.size;
+          if(info&&size!==Number(info.mode[0]))return fail('Unexpected room capacity.');
+          el('roomTitle').textContent=(host?'Hosting ':'Joining ')+size+'v'+size;
           el('duelInfo').hidden=!duel;
-          el('roomMap').textContent=maps[r.arena].name+' · '+r.players.length+(duel?' / 2 players':' / 10 players');
+          el('roomMap').textContent=maps[r.arena].name+' · '+r.players.length+' / '+(size*2)+' players';
           el('startRoom').disabled=duel&&r.players.length!==2;
           el('startRoom').textContent=duel?(r.players.length===2?'Start duel':'Waiting for opponent'):'Start match';
-          if(info&&host&&r.players.length===(duel?2:10)) {
+          if(info&&host&&r.players.length===size*2) {
             queueMicrotask(()=>{if(id===session) room?.start();});
           }
           if(!host) {
@@ -170,7 +173,22 @@ export function roomMenu({profile,play,onStart,onLeave,admin}) {
   el('copyAgain').onclick=()=>share(el('copyAgain'));
   el('startRoom').onclick=()=>room?.start();
   el('duelRoom').onclick=()=>connect(true,true);
-  el('hostRoom').onclick=()=>connect(true);
+  el('hostRoom').onclick=()=>connect(true,false,null,+el('roomSize').value);
+  const current=()=>room&&!automatic?{code:room.code,size,party}:null;
+  function leaveFirst(){
+    if(playing())leave();
+    else if(room||modal.open)exit();
+  }
+  social?.bind({current,busy:()=>playing()||!!room,
+    async host(n){leaveFirst();await connect(true,n===1,null,n);return current();},
+    join(invite){
+      leaveFirst();open(invite.code);
+      size=invite.size;duel=size===1;party=invite.party;
+      el('guestSide').hidden=duel;
+      el('roomTitle').textContent='Join '+size+'v'+size;
+      el('ruleBanner').hidden=!party;
+    }
+  });
   el('joinRoom').onclick=()=>open();
   el('findRoom').onsubmit=e=>{e.preventDefault();connect(false);};
   window.addEventListener('pagehide',()=>room?.close());

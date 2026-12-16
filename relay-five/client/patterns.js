@@ -1,6 +1,6 @@
 // WebGL 2. Palette data is compiled with the shader. All players and items can
 // share one draw call even if every visible surface wears a different finish.
-import {palettes,families,baseWraps} from '../shared/finishes.js?v=6d35b87a03ed';
+import {palettes,families,baseWraps} from '../shared/finishes.js?v=0ceccbcf95ab';
 const table=column=>palettes.map(p=>{
   const channels=p[column].slice(1).match(/../g).map(n=>(parseInt(n,16)/255).toFixed(4));
   return 'vec3('+channels.join(',')+')';
@@ -104,10 +104,68 @@ vec3 coat(vec2 uv,float materialId,float rim,float time){
   }else if(family==22){ // twin signal waves
     float signal=sin(x*4.+t*2.)*.28;
     shade=step(signal,tile.y);shine=seam(tile.y-signal,.06)+.44*seam(tile.y+signal,.04);
-  }else{ // six-petal flowers
+  }else if(family==23){ // six-petal flowers
     float h=cos(6.*atan(tile.y,tile.x+.0001)+t);
     shade=step(length(tile),.31+.119*h);
     shine=step(length(tile),.12)+.54*seam(length(tile)-.31-.119*h,.035);
+  }else if(family==24){
+    float u=length(tile)+.17*sin(8.*atan(tile.y,tile.x+.001)+t);
+    shade=.22+.7*f;shine=seam(u-.28,.04)+.3*seam(u-.17,.02);
+  }else if(family==25){
+    float u=noise2(p+vec2(t*.41,g))+.42*f;
+    shade=smoothstep(.26,.82,u);shine=seam(u-.62,.115);
+  }else if(family==26){
+    vec2 q=abs(fract(p*1.4)-.5);float d=max(q.y,abs(dot(q,vec2(.866,.5))));
+    shade=.34+.52*cos(floor(d*16.)+floor(x));shine=seam(d-.35,.042);
+  }else if(family==27){
+    float beat=sin(tile.x*32.)*exp(-14.*abs(tile.x))*.8;
+    shade=.15+.42*step(tile.y,beat);shine=seam(tile.y-beat,.061)*(.65+.35*cos(x*3.-t*6.));
+  }else if(family==28){
+    float rays=pow(abs(cos(arc*7.+t)),6.);
+    shade=.18+.55*rays;shine=seam(r-.49-rays*.77,.11)+.7*exp(-3.*r);
+  }else if(family==29){
+    float s=sin(x*2.+t)+f*4.+y*4.;
+    shade=.15+.23*mod(floor(s),4.);shine=seam(fract(s)-.5,.064);
+  }else if(family==30){
+    vec2 q=tile+.04;float d=length(q);
+    shade=.22+.4*g;shine=(1.-smoothstep(.29,.31,d))*smoothstep(.25,.28,length(q-vec2(.123,.075)));
+    shine+=seam(length(q-.16)-.052,.031);
+  }else if(family==31){
+    float d=length(tile);shade=.38+.31*sin(d*22.+t);shine=seam(d-.32,.038)+.5*seam(d-.16,.044);
+  }else if(family==32){
+    float check=mod(floor(x)+floor(y),2.);
+    shade=abs(check-step(.19,tile.x+tile.y));shine=seam(abs(tile.y-tile.x)-.15,.055);
+  }else if(family==33){
+    float bars=min(abs(fract(x+y)-.5),abs(fract(x-y)-.5));
+    shade=.36+.48*cos(x*6.+y*6.);shine=seam(bars,.064);
+  }else if(family==34){
+    float v=fract(x*1.87+abs(tile.y)*.92+t);
+    shade=step(v,.59);shine=seam(v-.74,.081);
+  }else if(family==35){
+    float q=y-sin(x*3.+t)*.48;
+    shade=.28+.29*cos(4.*q);shine=seam(fract(q*1.5)-.6,.074);
+  }else if(family==36){
+    float d=length(p*.68);shade=.9*step(.73,d);shine=seam(d-.74,.061)+.48*seam(d-.91,.028);
+  }else if(family==37){
+    float v=sin(y*8.+5.*f-t+x);shade=.5+.45*v;shine=seam(v-.87,.096);
+  }else if(family==38){
+    float v=fract(y+abs(tile.x)*.96);
+    shade=step(.39,v);shine=seam(v-.31,.073);
+  }else if(family==39){
+    float v=fract(arc*3.82+t*.34);
+    shade=.45+.39*cos(6.28*v);shine=seam(v-.69,.087);
+  }else if(family==40){
+    float d=length(tile);
+    shade=.15+.67*hash(floor(p));shine=seam(d,.089)+.67*seam(tile.x-tile.y,.014);
+  }else if(family==41){
+    float h=sin(g*7.+t+x)+cos(f*7.-t);
+    shade=smoothstep(-1.,.9,h);shine=.93*seam(h-.36,.44);
+  }else if(family==42){
+    float v=abs(tile.y+sin(f*7.+x*2.)*.23);
+    shade=.22+.54*f;shine=seam(v,.05)+.38*exp(-6.*v);
+  }else{
+    float twist=atan(tile.y,tile.x+.001)*6.+length(tile)*12.-t;
+    shade=step(0.,sin(twist));shine=seam(cos(twist)-.4,.18);
   }
   return mix(mix(b,c,clamp(shade,0.,1.)),a,clamp(shine,0.,1.))+.15*rim*a;
 }

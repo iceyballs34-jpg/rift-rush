@@ -1,12 +1,14 @@
 // One validated preference record. A private browser may deny storage, so the
 // same controls also work in memory. No setting changes game simulation rules.
+import {skies,skyOptions} from './skies.js?v=0ceccbcf95ab';
 export const defaults={
+  skyLook:0,
   sensitivity:100, scoped:100, invert:false, fov:75, motion:100,
   hand:'right', gloves:'match', intensity:85, inspection:'cinematic',
   color:'#91ffbd',size:7,gap:4,dynamic:true, dot:false,
   volume:75, mute:false, gentle:true, nightSky:true, fps:false, medals:true, quality:100
 };
-const bounds={sensitivity:[20,250],scoped:[20,200],fov:[60,105],motion:[0,100],
+const bounds={skyLook:[0,100],sensitivity:[20,250],scoped:[20,200],fov:[60,105],motion:[0,100],
   intensity:[0,100],size:[2,15],gap:[2,14],volume:[0,100],quality:[50,100]};
 const choices={hand:['left','right'],gloves:['match','ash','arctic','pulse'],
   inspection:['cinematic','spin','calm']};
@@ -29,6 +31,13 @@ export function preferences(change){
   const el=id=>document.getElementById(id),dialog=el('prefs');
   let cfg={...defaults};
   try{cfg=clean(JSON.parse(localStorage.getItem(key)));}catch{}
+  const picker=el('skyChoice');
+  skyOptions(picker);skyOptions(el('skyOptions'));
+  const choose=value=>{cfg.skyLook=value;refresh(true);};
+  picker.onchange=()=>choose(Number(picker.value));
+  el('prevSky').onclick=()=>choose((cfg.skyLook+skies.length-1)%skies.length);
+  el('nextSky').onclick=()=>choose((cfg.skyLook+1)%skies.length);
+  el('randomSky').onclick=()=>choose((cfg.skyLook+Math.floor(Math.random()*99))%100+1);
   const controls=[...dialog.querySelectorAll('[data-pref]'),el('nightSky'),el('mute'),el('gentle')];
   const name=c=>c.dataset.pref||c.id;
   function refresh(save=false){
@@ -38,6 +47,7 @@ export function preferences(change){
       else c.value=String(v);
       if(c.type==='range') c.nextElementSibling.textContent=v+(c.dataset.unit??'%');
     }
+    picker.value=String(cfg.skyLook);
     const css=document.documentElement.style;
     css.setProperty('--aim-color',cfg.color);
     css.setProperty('--aim-size',cfg.size+'px');
@@ -49,7 +59,7 @@ export function preferences(change){
     change(cfg);
   }
   for(const node of controls)node.addEventListener('input',()=>{
-    const v=node.type==='checkbox'?node.checked:node.type==='range'?node.valueAsNumber:node.value;
+    const v=node.type==='checkbox'?node.checked:node.type==='range'?node.valueAsNumber:node.id==='skyOptions'?Number(node.value):node.value;
     Object.assign(cfg,clean({...cfg,[name(node)]:v}));refresh(true);
   });
   el('restorePrefs').onclick=()=>{Object.assign(cfg,defaults);refresh(true);};

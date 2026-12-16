@@ -1,4 +1,4 @@
-import {DT,walls,bounds,overlaps,clamp} from './arena.js?v=6d35b87a03ed';
+import {DT,walls,duelMap,bounds,overlaps,clamp} from './arena.js?v=0ceccbcf95ab';
 
 export const STAND=1.82, DUCK=1.18, RADIUS=.32;
 export const eye = p => ({x:p.x,y:p.y+p.height-.15,z:p.z});
@@ -50,6 +50,23 @@ function collide(p) {
 // One fixed tick. Both endpoints replay exactly the same collision / input code.
 export function move(p,c) {
   p.yaw=c.yaw; p.pitch=c.pitch;
+  // Flight is a host-granted state. The input parser accepts no flight flag.
+  // Keep the last clear position to avoid trapping a player on exit.
+  if(p.flight){
+    const axis=Math.hypot(c.forward,c.right)||1,rate=(c.walk?4:10)/axis;
+    const sn=Math.sin(c.yaw),cs=Math.cos(c.yaw);
+    p.safeSpot??={x:p.x,y:p.y,z:p.z};
+    p.vx=(cs*c.right+sn*c.forward)*rate;
+    p.vz=(sn*c.right-cs*c.forward)*rate;
+    p.vy=8*(Number(c.jump)-Number(c.duck));
+    const w=duelMap?10.6:23.55,d=duelMap?13.6:25.55;
+    p.x=clamp(p.x+p.vx*DT,-w,w);p.z=clamp(p.z+p.vz*DT,-d,d);
+    p.y=clamp(p.y+p.vy*DT,0,14);p.grounded=false;
+    if(!walls.some(w=>overlaps(p,w,RADIUS)&&p.y<w.y1&&p.y+STAND>w.y0))
+      p.safeSpot={x:p.x,y:p.y,z:p.z};
+    return false;
+  }
+  if(p.safeSpot){Object.assign(p,p.safeSpot,{vx:0,vy:0,vz:0});delete p.safeSpot;}
   resize(p,c.duck);
   const norm=Math.hypot(c.right,c.forward)||1, sin=Math.sin(c.yaw), cos=Math.cos(c.yaw);
   const x=(cos*c.right+sin*c.forward)/norm, z=(sin*c.right-cos*c.forward)/norm;

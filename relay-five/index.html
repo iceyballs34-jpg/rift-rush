@@ -4,25 +4,26 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Relay Five · Arena</title>
-  <link rel="stylesheet" href="./client/style.css?v=6d35b87a03ed">
-  <link rel="icon" href="./client/mark.svg?v=6d35b87a03ed">
+  <link rel="stylesheet" href="./client/style.css?v=0ceccbcf95ab">
+  <link rel="icon" href="./client/mark.svg?v=0ceccbcf95ab">
 </head>
 <body>
   <canvas id="world"></canvas>
   <main id="lobby">
     <header>
-      <div class="brand"><img src="./client/mark.svg?v=6d35b87a03ed" alt=""> R5 <span>/</span> AFTERGLOW</div>
+      <div class="brand"><img src="./client/mark.svg?v=0ceccbcf95ab" alt=""> R5 <span>/</span> EQUINOX</div>
       <nav>
         <button id="settingsButton" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 6h8m4 0h6M3 12h2m4 0h12M3 18h11m4 0h3"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg></button>
+        <button data-friends class="friends">Friends</button>
         <button id="openCloset"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 8 4-5h10l4 5-9 13ZM3 8h18M7 3l5 18 5-18"/></svg> Skins <b id="balance">0 PT</b></button>
         <button id="help">Controls <kbd>H</kbd></button>
         <button id="count" title="View online players">– ONLINE</button>
       </nav>
     </header>
     <section id="intro">
-      <div class="eyebrow"><i></i> 5V5 DEFUSAL <span id="duelBadge"> / 1V1 DUEL</span></div>
+      <div class="eyebrow"><i></i> 2V2 – 5V5 DEFUSAL <span id="duelBadge"> / 1V1 DUEL</span></div>
       <h1 aria-label="Relay Five">RELAY<br><em>FIV<button type="button" id="keyE">E</button></em></h1>
-      <div class="subtitle">First to 7 rounds &nbsp;·&nbsp; Solo or with friends</div>
+      <div class="subtitle">14 rounds · Switch at 7 &nbsp;·&nbsp; Solo or with friends</div>
       <form id="join">
         <div id="teams" role="group" aria-label="Choose side">
           <button type="button" aria-pressed="true" data-team="0">ATTACK</button>
@@ -37,7 +38,7 @@
           <button id="deploy" type="submit">PLAY SOLO</button>
         </div>
         <div id="network">
-          <button id="hostRoom" type="button">Host 5v5</button>
+          <div class="hostChoose"><button id="hostRoom" type="button">Host</button><select id="roomSize" aria-label="Host team size"><option value="5">5v5</option><option value="4">4v4</option><option value="3">3v3</option><option value="2">2v2</option></select></div>
           <button id="duelRoom" type="button">Host 1v1</button>
           <button id="joinRoom" type="button">Join room</button>
         </div>
@@ -48,28 +49,41 @@
       <canvas id="plan" width="168" height="168" aria-hidden="true"></canvas>
       <div id="mapInfo"><strong id="arenaName">Switchyard</strong><small id="route"></small>
         <div id="choices" role="group" aria-label="Select a map"></div>
+        <div id="skyBar"><span>SKY</span><button id="prevSky" aria-label="Previous sky">‹</button>
+          <select id="skyChoice" aria-label="Sky preset"></select><button id="nextSky" aria-label="Next sky">›</button>
+          <button id="randomSky" title="Random sky" aria-label="Random sky">⤨</button>
+        </div>
       </div>
     </section>
-    <footer><span><i></i> <span id="arenaLabel">SWITCHYARD</span></span><span>60 HZ &nbsp; • &nbsp; 5V5 + 1V1</span></footer>
+    <footer><span><i></i> <span id="arenaLabel">SWITCHYARD</span></span><span>60 HZ &nbsp; • &nbsp; 1V1 – 5V5</span></footer>
   </main>
-  <dialog id="onlinePanel" class="drawer" aria-label="Online only">
+  <dialog id="social" class="drawer" aria-label="Friends and career">
+    <div class="heading">Player hub <button id="socialClose" class="exit">Close ×</button></div>
+    <div class="tabs"><button data-view="online">Online</button><button data-view="friends">Friends</button><button data-view="profile">Me</button><button data-view="rank">Leaders</button></div>
+    <p id="socialHint" role="status"></p><div id="socialList"></div>
+    <p class="fine">Your alias and career totals are shared while online. Profiles and friends are saved in this browser. Rankings use self-reported stats from players you’ve seen. Invites work while both players are online.</p>
+  </dialog>
+  <dialog id="onlinePanel"  class="drawer" aria-label="Online only">
     <div class="heading">Online only <button class="exit" id="leaveOnline">Close ×</button></div>
     <div id="queueTabs" class="tabs"><button data-rules="normal" aria-pressed="true">Standard</button><button data-rules="party">Party</button></div>
-    <p class="fine" id="partyNote" hidden>Party hosts can enable aim powers, group jumps and visual effects. Everyone here has selected Party.</p>
+    <p class="fine" id="partyNote" hidden>Party hosts can enable flight, aim powers, group jumps and visual effects. Everyone here has selected Party.</p>
     <p id="queueState" role="status"></p>
     <div class="modes">
       <button data-queue="1v1">1v1 <span>Duel</span><small></small></button>
+      <button data-queue="2v2">2v2 <span>Pairs</span><small></small></button>
+      <button data-queue="3v3">3v3 <span>Trios</span><small></small></button>
+      <button data-queue="4v4">4v4 <span>Squads</span><small></small></button>
       <button data-queue="5v5">5v5 <span>Defusal</span><small></small></button>
     </div>
     <button class="confirm" id="cancelQueue" hidden>Cancel queue</button>
     <h3 id="population"></h3>
     <ul id="presence"></ul>
-    <p class="fine">Each open game gets a temporary callsign. No bots. The host’s map applies to everyone. Stay on this tab while you queue. If someone leaves a public match, the session ends.</p>
+    <p class="fine">Your saved player alias appears here. No bots. The host’s map applies to everyone. Stay on this tab while you queue. If someone leaves a public match, the session ends.</p>
   </dialog>
   <dialog id="closet" class="drawer" aria-label="Skins shop">
     <div id="vault">
       <div class="heading">Skins <span id="stash"></span><button class="exit" id="closeCloset">Close ×</button></div>
-      <div class="tabs"><button data-kind="skin">Gun wraps</button><button data-kind="blade">Knives</button></div>
+      <div class="tabs"><button data-kind="skin">Gun wraps</button><button data-kind="blade">Melee</button></div>
       <div class="filterBar">
         <input id="findSkin" type="search" placeholder="Search skins" aria-label="Search skins" maxlength="50" autocomplete="off">
         <select id="skinLine" aria-label="Pattern or model"></select>
@@ -137,7 +151,17 @@
         <option value="silent">Silent aim</option><option value="magic">Magic bullet</option>
       </select></label>
       <label class="tune" id="assistLine">Tracking <input id="assist" type="range" min="10" max="100" step="5" value="85"><output>85%</output></label>
-      <label class="tune" id="radiusLine">Aim arc <input id="radius" type="range" min="10" max="90" value="42"><output>42°</output></label>
+      <div id="autoExtras">
+        <label><input type="checkbox" data-effect="silent"> Stack silent aim with auto</label>
+        <label class="tune">Smooth X <input id="smoothX" type="range" min="0" max="99" value="25"><output>25%</output></label>
+        <label class="tune">Smooth Y <input id="smoothY" type="range" min="0" max="99" value="25"><output>25%</output></label>
+      </div>
+      <label class="previewName" id="zoneLine">Avatar focus <select id="focusZone">
+        <option value="head">Head</option><option value="neck">Neck</option><option value="chest" selected>Chest</option>
+        <option value="center">Center</option><option value="legs">Legs</option>
+      </select></label>
+      <label><input type="checkbox" data-effect="noclip"> Noclip · Jump rises, crouch descends</label>
+      <label class="tune" id="radiusLine" >Aim arc <input id="radius" type="range" min="10" max="90" value="42"><output>42°</output></label>
       <label><input type="checkbox" data-effect="bubble"> Oversized helmets</label>
       <label class="tune" id="helmetLine">Size <input id="helmets" type="range" min="125" max="225" step="5" value="175"><output>175%</output></label>
       <label><input type="checkbox" data-effect="spin"> Dance party</label>
@@ -166,13 +190,14 @@
       <div id="invite"><strong id="codeText"></strong><button id="copyLink">Copy link</button></div>
       <p id="roomStatus" role="status"></p>
       <div id="roomMap"></div>
-      <p id="duelInfo" hidden>1v1 · Elimination · First to 7<br>60 seconds · $8,000 each round · No bots</p>
+      <p id="duelInfo" hidden>1v1 · Elimination · 14 rounds<br>60 seconds · $8,000 each round · No bots</p>
       <ul id="people"></ul>
-      <button id="partyAdmin" hidden>Party settings</button>
+      <button data-friends id="roomFriends" class="friends">Invite friends</button>
+      <button id="partyAdmin"  hidden>Party settings</button>
       <button class="primary" id="startRoom">Start match</button>
     </div>
     <p id="roomError" role="alert"></p>
-    <p id="privacy">Play with people you trust. Rooms use PeerJS for direct play and Metapage for encrypted relay if needed. Keep the host tab open. Bots fill empty seats in 5v5 only.</p>
+    <p id="privacy">Play with people you trust. Rooms use PeerJS for direct play and Metapage for encrypted relay if needed. Keep the host tab open. Bots fill empty seats in private team games.</p>
   </dialog>
   <dialog class="drawer" id="prefs" aria-label="Game settings">
     <div class="heading">Settings <button class="exit" id="closePrefs">Done ×</button></div>
@@ -206,7 +231,8 @@
       <label><input type="checkbox" data-pref="dot"> Dot only</label>
       <h3>Graphics</h3>
       <label class="tune">Render scale <input type="range" min="50" max="100" data-pref="quality"><output></output></label>
-      <label><input type="checkbox" id="nightSky"> Milky Way sky</label>
+      <label class="previewName">Sky preset <select data-pref="skyLook" id="skyOptions"></select></label>
+      <label><input type="checkbox" id="nightSky"> Night lighting</label>
       <label><input type="checkbox" data-pref="medals"> Elimination medals and chimes</label>
       <label><input type="checkbox" data-pref="fps"> Show frame rate</label>
     </section>
@@ -251,15 +277,17 @@
     </div>
     <div id="scores" class="panel" hidden></div>
     <div id="shop" class="panel" hidden></div>
-    <div id="unlock" hidden>
+    <div id="results" hidden></div><div id="incoming" hidden></div>
+    <div id="unlock"  hidden>
       <div class="pause"><strong>Match menu</strong>
         <div id="roomDetails" hidden><span id="inGameCode"></span><button id="copyAgain">Copy link</button></div>
         <button id="resume">RESUME</button><button id="options">CONTROLS</button>
+        <button data-friends class="friends">Friends &amp; leaders</button>
         <button id="matchSettings">SETTINGS</button><button id="matchAdmin" hidden>ADMIN PANEL</button>
         <button id="leave">LEAVE MATCH</button>
       </div>
     </div>
   </section>
-  <script type="module" src="./client/play.js?v=6d35b87a03ed"></script>
+  <script type="module" src="./client/play.js?v=0ceccbcf95ab"></script>
 </body>
 </html>

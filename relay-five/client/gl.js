@@ -1,5 +1,6 @@
-import {coating} from './patterns.js?v=6d35b87a03ed';
-import {walls} from '../shared/arena.js?v=6d35b87a03ed';
+import {skyEffects} from './skies.js?v=0ceccbcf95ab';
+import {coating} from './patterns.js?v=0ceccbcf95ab';
+import {walls} from '../shared/arena.js?v=0ceccbcf95ab';
 // One directional depth map, simple procedural materials, atmospheric sky and fog.
 const textureNoise=`
 float hash(vec2 p){
@@ -26,11 +27,11 @@ uniform mat3 camera;
 uniform vec3 eye;
 uniform vec2 scale;
 uniform highp int pass;
-out vec3 p,n,tint;
+out vec3 p,smoothNormal,tint;
 flat out float material;
 ${projection}
 void main(){
-  p=position;n=normal;tint=color;material=kind;
+  p=position;smoothNormal=normal;tint=color;material=kind;
   if(pass==0){gl_Position=vec4(sunSpace(position),1);return;}
   vec3 v=pass==2?position:camera*(position-eye);
   float d=-v.z;
@@ -38,7 +39,7 @@ void main(){
 }`;
 const fragment=`#version 300 es
 precision highp float;
-in vec3 p,n,tint;
+in vec3 p,smoothNormal,tint;
 flat in float material;
 uniform vec3 eye;
 uniform highp int pass;
@@ -50,7 +51,7 @@ ${projection}
 ${textureNoise}
 ${coating}
 uniform highp sampler2D floorLight;
-float shade(){
+float shade(vec3 n){
   vec3 uv=sunSpace(p+n*.022)*.5+.5;
   if(any(lessThan(uv,vec3(0.)))||any(greaterThan(uv,vec3(1.))))return 1.;
   float a=0.;
@@ -60,9 +61,10 @@ float shade(){
 }
 void main(){
   if(pass==0){col=vec4(1.);return;}
+  vec3 n=normalize(smoothNormal);
   vec3 light=normalize(vec3(.64,1.,.42));
   vec3 dir=normalize((pass==2?vec3(0.):eye)-p);
-  float exposure=pass==2?1.:shade();
+  float exposure=pass==2?1.:shade(n);
   float key=max(0.,dot(light,n))*exposure;
   float rim=1.-clamp(abs(dot(n,dir)),0.,1.);
   vec3 base=tint;
@@ -202,6 +204,7 @@ void main(){
     float sweep=exp(-34.*abs(p.x+p.y*.44-.91*sin(flourish*8.2-1.2)));
     float fade=smoothstep(0.,.16,flourish)*(1.-smoothstep(.81,1.,flourish));
     vec3 rainbow=.63+.37*cos(vec3(0.,2.2,4.2)+clock*2.+p.y*16.);
+    lit+=vec3(.19,.21,.29)*fade*energy*pow(rim,2.5);
     lit+=energy*fade*(sweep*rainbow*.79+rainbow*pow(rim,3.)*.33);
   }
   if(pass!=2){
@@ -311,6 +314,7 @@ vec3 galaxy(vec3 d) {
   sky+=vec3(.64,.91,1.)*streak*smoothstep(.23,.4,d.y);
   return orbit(sky+vec3(.11,.085,.13)*exp(-7.*abs(d.y)),d);
 }
+${skyEffects}
 void main(){
   vec3 d=normalize(transpose(camera)*vec3(uv/scale,-1.));
   if(studio>.5){
@@ -321,6 +325,9 @@ void main(){
     float line=abs(length(q*vec2(1.65,1.))-.49);
     field+=vec3(.062,.078,.12)*exp(-220.*line);
     col=vec4(field,1.);return;
+  }
+  if(lookId>.5){
+    col=vec4(customSky(d,int(lookId)-1),1.);return;
   }
   if(theme==4.){
     vec2 q=d.xz/(.31+max(.03,d.y));
@@ -425,7 +432,9 @@ void main(){col=vec4(1.);}`);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadow,0);
   gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+  let defaultSky=0;
   function loadMap(mesh,theme) {
+    defaultSky=({6:59,7:68,8:93})[theme]||0;
     bakeOcclusion();
     if (mesh) {
       gl.bindBuffer(gl.ARRAY_BUFFER,fixed);
@@ -485,6 +494,7 @@ void main(){col=vec4(1.);}`);
     if (scene) draw(1,scene);
     view(sky,cam.fov);
     gl.uniform1f(gl.getUniformLocation(sky,'clock'),(now/1000)%3600);
+    gl.uniform1f(gl.getUniformLocation(sky,'lookId'),settings.skyLook||defaultSky);
     gl.uniform1f(gl.getUniformLocation(sky,'studio'),model?.studio?(w<h?2:1):0);
     gl.drawArrays(gl.TRIANGLES,0,3);
     if (model) {

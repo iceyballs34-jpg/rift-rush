@@ -1,6 +1,6 @@
-import {studio} from './studio.js?v=6d35b87a03ed';
-import {wallet} from './wallet.js?v=6d35b87a03ed';
-import {verify,soloRules} from './practice-tools.js?v=6d35b87a03ed';
+import {studio} from './studio.js?v=0ceccbcf95ab';
+import {wallet} from './wallet.js?v=0ceccbcf95ab';
+import {verify,soloRules} from './practice-tools.js?v=0ceccbcf95ab';
 
 const el=id=>document.getElementById(id);
 export function collection({apply=()=>{},state=()=>({})}={}){
@@ -19,16 +19,17 @@ export function collection({apply=()=>{},state=()=>({})}={}){
   }
   function effects(){
     if(!unlocked) return {};
-    return {...settings(),aim:el('aimMode').value,assist:+el('assist').value,
+    return {...settings(),target:el('focusZone').value,smoothX:+el('smoothX').value,smoothY:+el('smoothY').value,aim:el('aimMode').value,assist:+el('assist').value,
       radius:+el('radius').value,helmets:+el('helmets').value};
   }
   let live=false,editable=false;
   function refresh(){
     const mode=el('aimMode').value;
-    el('assistLine').hidden=mode!=='auto';
+    el('zoneLine').hidden=mode==='off';
+    el('autoExtras').hidden=el('assistLine').hidden=mode!=='auto';
     el('radiusLine').hidden=!['auto','silent'].includes(mode);
     el('helmetLine').hidden=!settings().bubble;
-    for(const id of ['assist','radius','helmets']) {
+    for(const id of ['assist','radius','helmets','smoothX','smoothY']) {
       const node=el(id);node.nextElementSibling.textContent=node.value+(id==='radius'?'°':'%');
     }
     el('partyChoice').hidden=live||!document.documentElement.dataset.local;

@@ -1,15 +1,16 @@
-import {beacons} from './world-art.js?v=6d35b87a03ed';
-import {skins,bladeTints} from './gear-art.js?v=6d35b87a03ed';
-import {knifeArt} from './knives.js?v=6d35b87a03ed';
-import {bladeModel} from '../shared/finishes.js?v=6d35b87a03ed';
-import {constellation} from './frames.js?v=6d35b87a03ed';
-import {gesture,bladeGesture,envelope} from './inspect.js?v=6d35b87a03ed';
-import {operator} from './operator.js?v=6d35b87a03ed';
-import {emitter,sleeve,glove,sizeOf} from './gear-art.js?v=6d35b87a03ed';
-import {maps,mapId,HZ} from '../shared/arena.js?v=6d35b87a03ed';
-import {Mesh} from './mesh.js?v=6d35b87a03ed';
-import {speed} from '../shared/movement.js?v=6d35b87a03ed';
-import {catalog,equipped,INSPECT_TICKS} from '../shared/equipment.js?v=6d35b87a03ed';
+import {core} from './core.js?v=0ceccbcf95ab';
+import {beacons} from './world-art.js?v=0ceccbcf95ab';
+import {skins,bladeTints} from './gear-art.js?v=0ceccbcf95ab';
+import {knifeArt} from './knives.js?v=0ceccbcf95ab';
+import {bladeModel} from '../shared/finishes.js?v=0ceccbcf95ab';
+import {constellation} from './frames.js?v=0ceccbcf95ab';
+import {gesture,bladeGesture,envelope} from './inspect.js?v=0ceccbcf95ab';
+import {operator} from './operator.js?v=0ceccbcf95ab';
+import {emitter,sleeve,glove,sizeOf} from './gear-art.js?v=0ceccbcf95ab';
+import {maps,mapId,HZ} from '../shared/arena.js?v=0ceccbcf95ab';
+import {Mesh} from './mesh.js?v=0ceccbcf95ab';
+import {speed} from '../shared/movement.js?v=0ceccbcf95ab';
+import {catalog,equipped,INSPECT_TICKS} from '../shared/equipment.js?v=0ceccbcf95ab';
 
 
 const dark='#15212f',metal='#344358',rubber='#0c141e',white='#e6e8e3',mint='#36ffd1';
@@ -19,7 +20,7 @@ export function menuCam(t) {
   const [x,y,z,yaw,pitch]=maps[mapId].view;
   return {x,y,z,yaw:yaw+.015*Math.sin(t*.16),pitch,fov:1.17};
 }
-function capsule(m,id,u=0,energy=0) {
+function capsule(m,id,u=0,energy=0,t=0) {
   const c=kinds[id];
   const pulse=energy*envelope(u,.16,.31,.54,.8);
   if(pulse>.015){
@@ -28,13 +29,7 @@ function capsule(m,id,u=0,energy=0) {
       constellation(m,points,.078*pulse,u*8,c,pulse);
     });
   }
-  if (id==='core') {
-    m.bevel(0,0,0,.255,.2,.15,metal,5);
-    for (const k of [-1,0,1]) m.box(.075*k,0,0,.04,.17,.16,c,3);
-    m.box(0,.115,0,.18,.03,.12,dark);
-    m.box(0,.135,0,.08,.018,.04,mint,3);
-    return;
-  }
+  if(id==='core')return core(m,t);
   m.loft(0,0,0,[[-.101,.115,.115],[-.077,.151,.151],[.078,.151,.151],[.096,.121,.121]],metal,5,'y',.54);
   for(const k of [-1,1])m.tube(0,k*.06,0,.079,.021,dark,'y',16,6);
   m.tube(0,.005,0,.079,.09,c, 'y',12,3);
@@ -80,7 +75,7 @@ export function hand(p,t,kick,settings={},subtick=0) {
     const drift=m.transform(...pivot,true);
     const wrist=m.base.map((v,i)=>v+((i===1?-.11:0)-drift[i])*lift);
     m.base=wrist;
-    if (p.slot>=4) capsule(m,id,u,energy*(style==='calm'?.34:1));
+    if (p.slot>=4) capsule(m,id,u,energy*(style==='calm'?.34:1),t);
     else emitter(m,id,c,reload,kick>.65,true,1,u,style,energy);
   }
   const palm=blade?[.012,-.038,.009]:[.018,-.108,.032];
@@ -132,13 +127,13 @@ export function scene(s,p,t,traces) {
   for (const d of s.drops) {
     const id=d.held.id;
     m.pose(d.x,d.y+.17,d.z,t*.75);
-    if (kinds[id]) capsule(m,id);
+    if (kinds[id]) capsule(m,id,0,0,t);
     else {
       emitter(m,id,accent[1],0,false,false,.8);
     }
   }
   for (const q of s.projectiles) {m.pose(q.x,q.y,q.z,t*6,t*4);capsule(m,q.id);}
-  if (s.bomb) {m.pose(s.bomb.x,s.bomb.y+.14,s.bomb.z);capsule(m,'core');}
+  if (s.bomb) {m.pose(s.bomb.x,s.bomb.y+.14,s.bomb.z);core(m,t,s.left);}
   m.reset();
   for (const f of s.fields) {
     if (f.kind==='smoke') {

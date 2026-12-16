@@ -1,9 +1,13 @@
-import {alias,directory,required,isQueued} from './directory.js?v=6d35b87a03ed';
+import {alias,directory,required,isQueued} from './directory.js?v=0ceccbcf95ab';
 const el=id=>document.getElementById(id);
-const label={idle:'Lobby',link:'Joining',game:'Playing','1v1':'1v1 queue','5v5':'5v5 queue',p1v1:'Party 1v1',p5v5:'Party 5v5'};
+const label={idle:'Lobby',link:'Joining',game:'Playing'};
+for(let i=1;i<=5;i++){
+  const mode=i+'v'+i;
+  label[mode]=mode+' queue';label['p'+mode]='Party '+mode;
+}
 
 // A count reflects active browser sessions, never simulated players.
-export function onlineMenu(match,canLead) {
+export function onlineMenu(match,canLead,social) {
   const modal=el('onlinePanel'),list=el('presence'),buttons=[...modal.querySelectorAll('[data-queue]')];
   let last='',queued=false,latest,party=false;
   const tabs=[...modal.querySelectorAll('[data-rules]')];
@@ -11,6 +15,7 @@ export function onlineMenu(match,canLead) {
   function draw(state) {
     latest=state;
     const {connected,mode,players,id,since}=state;
+    social?.refresh(players,id);
     const n=players.length;
     const badge=connected?n+' ONLINE':'– ONLINE';
     if(el('count').textContent!==badge) el('count').textContent=badge;
@@ -32,7 +37,7 @@ export function onlineMenu(match,canLead) {
     el('cancelQueue').hidden=!waiting;
     const seconds=Math.max(0,Math.floor((Date.now()-since)/1000));
     el('queueState').textContent=!connected?'Connecting to the lobby…':waiting?
-      'Searching for '+label[mode]+' · '+count(mode)+' / '+required(mode)+' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):
+      'Searching for '+(label[mode]||mode)+' · '+count(mode)+' / '+required(mode)+' · '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):
       'Select a queue to play with real people.';
     el('population').textContent=connected?'Online now · '+n:'Reconnecting';
     const fingerprint=players.map(p=>p.id+p.mode).join('');
@@ -40,15 +45,17 @@ export function onlineMenu(match,canLead) {
     last=fingerprint;
     list.replaceChildren(...players.map(p=>{
       const row=document.createElement('li'),status=document.createElement('span');
-      row.textContent=alias(p.id)+(p.id===id?' (you)':'');
-      status.textContent=label[p.mode];row.append(status);return row;
+      row.textContent=alias((p.id===id?social?.profile().tag:p.card?.tag)||p.id)+(p.id===id?' (you)':'');
+      status.textContent=label[p.mode]||p.mode+' queue';row.append(status);
+      return row;
     }));
   }
-  const dir=directory({draw,channel:location.hostname.endsWith('.github.io')?'v7':'test-v7',
+  const dir=directory({draw,social,channel:location.hostname.endsWith('.github.io')?'v8':'test-v8',
     match:info=>{
       if(!queued||!modal.open) {dir.state('idle');return;}
       queued=false;modal.close();match(info);
     }});
+  social?.bind({direct:dir.direct,announce:()=>dir.announce()});
   function open(){el('error').textContent='';modal.showModal();draw(latest);}
   el('count').onclick=el('onlineOnly').onclick=open;
   el('leaveOnline').onclick=()=>modal.close();

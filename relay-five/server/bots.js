@@ -1,8 +1,8 @@
-import {walls,overlaps,flat,clear,sites,siteAt,angle,clamp,interval} from '../shared/arena.js?v=6d35b87a03ed';
-import {eye,speed} from '../shared/movement.js?v=6d35b87a03ed';
-import {equipped,catalog} from '../shared/equipment.js?v=6d35b87a03ed';
-import {neutral} from '../shared/input.js?v=6d35b87a03ed';
-import {purchase} from './rounds.js?v=6d35b87a03ed';
+import {walls,overlaps,flat,clear,sites,siteAt,angle,clamp,interval} from '../shared/arena.js?v=0ceccbcf95ab';
+import {eye,speed} from '../shared/movement.js?v=0ceccbcf95ab';
+import {equipped,catalog,lockers} from '../shared/equipment.js?v=0ceccbcf95ab';
+import {neutral} from '../shared/input.js?v=0ceccbcf95ab';
+import {purchase} from './rounds.js?v=0ceccbcf95ab';
 
 // Reusable breadth-first distance fields over a one-metre navigation grid.
 let gridWalls;
@@ -68,7 +68,7 @@ function defuser(g) {
 // Two travel west, one covers mid and two travel east. Only one retrieves a core.
 export function assignment(g,p) {
   refreshGrid();
-  const seat=p.id%5, b=p.brain;
+  const seat=p.lane, b=p.brain;
   if(g.bomb) {
     if(p===defuser(g)) return g.bomb;
     const a=seat*1.257+p.team*.628;
@@ -83,7 +83,7 @@ export function assignment(g,p) {
   const carrier=!!p.inv[5];
   const route=g.number%2?0:4;
   // The human covers their own lane. Rotate the other four through both flanks.
-  const humanLead=!g.players[p.team*5].bot;
+  const humanLead=!g.players.find(t=>t.team===p.team).bot;
   const lane=carrier?route:humanLead?[2,0,1,3,4][seat]:(!p.team&&seat===route?0:seat);
   const west=lane<2, side=west?0:1;
   const site=sites[side];
@@ -190,8 +190,8 @@ function shelter(p,seen) {
 }
 function buy(g,p) {
   if (!p.inv[1]) {
-    const primary=['arc','ion','comet','forge','glint','orbit','lens'];
-    const picks=[primary[(p.id+g.number)%primary.length],['zip','wisp','surge'][p.id%3],'zip'];
+    const primary=lockers[p.team].filter(id=>catalog[id].slot===1);
+    const picks=[primary[(p.id+g.number)%primary.length],...primary];
     for(const id of picks) if(purchase(p,id,g.phase)) break;
   }
   for(const id of ['helm','vest','kit']) purchase(p,id,g.phase);

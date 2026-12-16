@@ -84,6 +84,21 @@ export class Mesh {
     const n=[y*w-z*v,z*u-x*w,x*v-y*u],len=Math.hypot(...n);
     if(len>1e-10) this.face(pts,n.map(k=>k/len),color,kind);
   }
+  // Interpolate normals along the four short chamfers. Preserve flat cap
+  // normals and broad plates so engraving and panel edges remain crisp.
+  soften(begin,amount){
+    if(this.count-begin!==480)return;
+    const b=this.buffer;
+    for(let side=1;side<8;side+=2){
+      const start=begin+side*60;
+      for(let v=0;v<6;v++){
+        const i=start+v*10+3;
+        const next=v===1||v===2||v===4;
+        const j=begin+(side+(next?1:7))%8*60+3;
+        for(let k=0;k<3;k++)b[i+k]+=(b[j+k]-b[i+k])*amount;
+      }
+    }
+  }
   // Sweep a chamfered section along a profile. Each row is [distance, width,
   // height, vertical offset, horizontal offset]. A Y sweep uses depth for height.
   loft(x,y,z,rows,c,kind=0,axis='y',cut=.30) {
@@ -94,9 +109,13 @@ export class Mesh {
       const ring=shape.map(([u,v])=>axis==='y'?this.transform(x+du+w*u/2,y+s,z+dv+h*v/2):
         this.transform(x+du+w*u/2,y+dv+h*v/2,z+s));
       if(!last) this.poly(ring.slice().reverse(),c,kind);
-      else for(let i=0;i<8;i++) {
-        const j=(i+1)%8;
-        this.poly([last[i],last[j],ring[j],ring[i]],c,kind);
+      else {
+        const begin=this.count;
+        for(let i=0;i<8;i++){
+          const j=(i+1)%8;
+          this.poly([last[i],last[j],ring[j],ring[i]],c,kind);
+        }
+        this.soften(begin,cut>.44?.87:.61);
       }
       last=ring;
     }
@@ -136,6 +155,12 @@ export class Mesh {
       const j=(i+1)%steps,t=(i+.5)*2*Math.PI/steps;
       this.face([rings[0][i],rings[0][j],rings[1][j],rings[1][i]],
         normal(Math.cos(t),0,Math.sin(t)),color,surface);
+      if(steps>=8){
+        const delta=Math.PI/steps;
+        const a=normal(Math.cos(t-delta),0,Math.sin(t-delta));
+        const b=normal(Math.cos(t+delta),0,Math.sin(t+delta));
+        for(let v=0;v<6;v++)this.buffer.set(v===1||v===2||v===4?b:a,this.count-57+v*10);
+      }
     }
   }
   line(a,b,r,color,surface=0) {

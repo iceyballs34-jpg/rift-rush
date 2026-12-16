@@ -1,6 +1,6 @@
 // All tuning here is for fictional arena equipment, in game units and ticks.
-import {clamp,direction,along,walls,interval,crossesSmoke} from './arena.js?v=6d35b87a03ed';
-import {hitboxes,speed,DUCK} from './movement.js?v=6d35b87a03ed';
+import {clamp,direction,along,walls,interval,crossesSmoke} from './arena.js?v=0ceccbcf95ab';
+import {hitboxes,speed,DUCK} from './movement.js?v=0ceccbcf95ab';
 
 function emitter(name,group,price,slot,mag,damage,gap,spread,flux,auto=false) {
   return {name,group,price,slot,mag,damage,gap,spread,flux,auto,reload:slot===2?78:112};
@@ -21,6 +21,18 @@ export const catalog={
   glint:{...emitter('Glint','Scoped',1900,1,12,59,33,.002,.98),zoom:1},
   orbit:{...emitter('Orbit','Scoped',3600,1,16,45,19,.002,1.33),zoom:2},
   lens:{...emitter('Lens','Scoped',4500,1,6,106,74,.001,2),zoom:2},
+  mote:emitter('Mote','Pistols',200,2,15,27,9,.004,.4),
+  iris:emitter('Iris','Pistols',650,2,10,43,14,.003,.68),
+  bolt:{...emitter('Bolt','SMGs',1250,1,36,19,4,.008,.5,true),reload:85},
+  kite:emitter('Kite','SMGs',1600,1,29,23,5,.006,.6,true),
+  lumen:emitter('Lumen','SMGs',1750,1,40,21,4,.01,.43,true),
+  solar:{...emitter('Solar','Rifles',2150,1,27,26,4,.004,.93),burst:3},
+  onyx:emitter('Onyx','Rifles',2980,1,32,32,5,.003,1.24,true),
+  quartz:emitter('Quartz','Rifles',2800,1,25,34,6,.0028,1.4,true),
+  flare:emitter('Flare','Rifles',3350,1,22,39,7,.0031,1.62,true),
+  prism:{...emitter('Prism VX','Scoped',2150,1,11,64,36,.002,1),zoom:1},
+  novaX:{...emitter('Nova X','Scoped',4300,1,7,102,71,.001,1.96),zoom:2},
+  ray:{...emitter('Ray','Scoped',3450,1,14,47,20,.002,1.27),zoom:2},
   vest:{name:'Armor',group:'Gear',price:650},
   helm:{name:'Armor + helmet',group:'Gear',price:1000},
   kit:{name:'Defuse kit',group:'Gear',price:400},
@@ -31,9 +43,16 @@ export const catalog={
   knife:{name:'Prism',slot:3,gap:25,damage:55,flux:0},
   core:{name:'Relay core',slot:5}
 };
+// Catalog ownership never changes. Squads switch roles and draw the other
+// locker at halftime. Purchased equipment cannot cross the side boundary.
+export const lockers=[
+  ['pip','pulse','nova','zip','surge','kite','comet','arc','forge','onyx','glint','lens','ray'],
+  ['mote','dash','iris','bolt','wisp','lumen','solar','ion','quartz','flare','prism','novaX','orbit']
+];
+export const allowed=(side,id)=>!!catalog[id]&&(!catalog[id].mag||lockers[side]?.includes(id));
 export const item = id => ({id,ammo:catalog[id].mag||0,reserve:(catalog[id].mag||0)*3});
 export const equipped = p => p.inv[p.slot];
-export const newKit = () => ({inv:[null,null,item('pip'),item('knife'),null,null],
+export const newKit = (side=0) => ({inv:[null,null,item(lockers[side][0]),item('knife'),null,null],
   util:[],armor:0,helmet:false,kit:false});
 export function ready(p) {
   Object.assign(p,{slot:p.inv[1]?1:2,previous:3,zoom:0,state:'idle',ticks:0,
@@ -67,7 +86,7 @@ const arc=[[0,0],[1,6],[-1,14],[2,23],[1,33],[-1,45],[1,54],[0,63],
   [35,69],[26,70],[14,68],[3,66],[-9,65],[-20,66],[-26,68]];
 export function pattern(id,n) {
   const [x,y]=arc[Math.min(n,arc.length-1)];
-  const k=({arc:1,ion:.57,zip:.74,comet:.47,forge:1.18,wisp:.52,surge:.91,pulse:.84,dash:.28})[id]??.17;
+  const k=({arc:1,ion:.57,zip:.74,comet:.47,forge:1.18,wisp:.52,surge:.91,pulse:.84,dash:.28,bolt:.86,kite:.52,lumen:.83,solar:.45,onyx:.6,quartz:.93,flare:1.04})[id]??.17;
   return [x*k/1000,y*k/1000];
 }
 export function scatter(p) {

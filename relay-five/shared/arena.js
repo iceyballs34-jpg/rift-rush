@@ -1,4 +1,4 @@
-import {districts,buildDistrict} from './districts.js?v=6d35b87a03ed';
+import {districts,buildDistrict} from './districts.js?v=0ceccbcf95ab';
 // Metres, +Y up. At zero yaw the camera faces north (-Z).
 export const HZ = 60, DT = 1 / HZ;
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));

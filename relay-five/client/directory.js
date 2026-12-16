@@ -1,17 +1,18 @@
-import {passbook,publicEndpoint} from './relay.js?v=6d35b87a03ed';
-import {validCode} from './codes.js?v=6d35b87a03ed';
+import {passbook,publicEndpoint} from './relay.js?v=0ceccbcf95ab';
+import {validTag,stats} from './career.js?v=0ceccbcf95ab';
+import {validCode} from './codes.js?v=0ceccbcf95ab';
 
-// Each open game has one temporary ID. Only queue state, public keys and
-// expiration data are advertised. An invitation never contains a player's name.
+// Presence contains a session public key, queue state and a pseudonymous
+// profile. Room codes are exchanged separately in encrypted packets.
 const tags=['Altair','Nova','Vega','Comet','Lyra','Rift','Sol','Orbit','Echo','Iris','Zen','Luna'];
 export function alias(id) {
   let seed=0;
   for(const c of id) seed=(seed*31+c.charCodeAt(0))>>>0;
   return tags[seed%tags.length]+'-'+(100+Math.floor(seed/17)%900);
 }
-const modes=['1v1','5v5','p1v1','p5v5'];
+const modes=[1,2,3,4,5].flatMap(n=>[n+'v'+n,'p'+n+'v'+n]);
 export const isQueued=mode=>modes.includes(mode);
-export const required=mode=>mode?.endsWith('1v1')?2:10;
+export const required=mode=>isQueued(mode)?Number(mode.at(-1))*2:10;
 const validId=id=>typeof id==='string'&&/^B[\w+/]{86}=$/.test(id);
 const byTicket=(a,b)=>a.joined-b.joined||(a.id<b.id?-1:a.id>b.id?1:0);
 export function nextGroup(players,mode) {
@@ -23,7 +24,7 @@ export function nextGroup(players,mode) {
   if(mode.startsWith('p')) batch.sort((a,b)=>Number(!!b.lead)-Number(!!a.lead)||byTicket(a,b));
   return batch;
 }
-export function directory({draw,match,channel='v7',Socket=WebSocket,now=Date.now}) {
+export function directory({draw,match,social,channel='v8',Socket=WebSocket,now=Date.now}) {
   const others=new Map();
   let book,me,ws,connected=false,stopped=false,retry,timer,lastSent=0;
   let forming,signature='',stable=0,attempt=0,reading=false,lastReply=0,pendingHello=false;
@@ -38,7 +39,7 @@ export function directory({draw,match,channel='v7',Socket=WebSocket,now=Date.now
   function announce(hello=false) {
     if(!connected) return;
     lastSent=now();pendingHello=false;
-    send({...me,hello});
+    send({...me,hello,card:social?.profile()});
   }
   function state(mode,lead=false) {
     if(!me||stopped) return;
@@ -54,7 +55,7 @@ export function directory({draw,match,channel='v7',Socket=WebSocket,now=Date.now
     state('link');
     const tag=attempt;
     if(host) forming={packets:[],at:0};
-    match({host,mode:mode.replace(/^p/,''),party:mode.startsWith('p'),code,name:alias(me.id),ready:async invite=>{
+    match({host,mode:mode.replace(/^p/,''),party:mode.startsWith('p'),code,name:alias(social?.profile().tag||me.id),ready:async invite=>{
       if(tag!==attempt||!host||!forming) return;
       try {
         const packets=await Promise.all(group.slice(1).map(async p=>({
@@ -72,6 +73,13 @@ export function directory({draw,match,channel='v7',Socket=WebSocket,now=Date.now
     let p;
     try {p=JSON.parse(new TextDecoder().decode(data));} catch {return;}
     if(!validId(p?.id)||p.id===me.id) return;
+    if(p.direct===true){
+      if(p.to!==me.id||typeof p.payload!=='string'||p.payload.length>540)return;
+      const sender=others.get(p.id);
+      if(!sender||!social)return;
+      try{social.message(sender,await book.read(p.id,p.payload));}catch{}
+      return;
+    }
     if(p.to) {
       if(p.to!==me.id||reading||!modes.includes(me.mode)||!others.has(p.id)||
          typeof p.payload!=='string'||p.payload.length>400) return;
@@ -88,7 +96,9 @@ export function directory({draw,match,channel='v7',Socket=WebSocket,now=Date.now
     if(p.mode==='bye'){others.delete(p.id);render();return;}
     if(![...modes,'link','game','idle'].includes(p.mode)||!Number.isSafeInteger(p.joined)||
         p.joined<0||(!others.has(p.id)&&others.size>=499)) return;
-    others.set(p.id,{id:p.id,mode:p.mode,lead:p.lead===true,joined:p.joined,seen:now()});
+    const card=validTag(p.card?.tag)?{tag:p.card.tag,...stats(p.card)}:null;
+    others.set(p.id,{id:p.id,card,mode:p.mode,lead:p.lead===true,joined:p.joined,seen:now()});
+    if(p.card)render();
     // Coalesce bursts of arrivals, but remember the final one. A new tab
     // cannot see the response that was broadcast before it connected.
     if(p.hello===true){
@@ -134,7 +144,15 @@ export function directory({draw,match,channel='v7',Socket=WebSocket,now=Date.now
     open();timer=setInterval(step,600);
   }).catch(()=>render());
   render();
-  return {state,step,close(){
+  async function direct(to,value){
+    if(!connected||!others.has(to))return false;
+    try{
+      const payload=await book.wrap(to,value);
+      if(!connected||ws.bufferedAmount>=16384)return false;
+      send({id:me.id,to,payload,direct:true});return true;
+    }catch{return false;}
+  }
+  return {state,step,direct,announce,close(){
     stopped=true;attempt++;
     if(connected) send({id:me.id,mode:'bye'});
     clearTimeout(retry);clearInterval(timer);ws?.close();connected=false;

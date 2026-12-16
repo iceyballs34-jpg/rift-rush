@@ -2,6 +2,18 @@
 // Each frame gets its own timing, banking direction, reach and crest geometry.
 // Columns: family, beat advance, wrist bank, rise, crest points, light.
 export const frames={
+  mote:  ['pistol',-.011,-.63, .18,7,'#47ffcc'],
+  iris:  ['pistol', .037, .78,-.23,5,'#f073fe'],
+  bolt:  ['rapid', -.054, .88, .2,5,'#ffb342'],
+  kite:  ['rapid', -.028,-.92,-.15,7,'#c9fffd'],
+  lumen: ['rapid', .051, .71, .23,6,'#faff71'],
+  solar: ['long',  -.022,-.83, .28,8,'#ff8647'],
+  onyx:  ['long',   .056, .76, .21,7,'#969aff'],
+  quartz:['long',   .012,-.71,-.13,4,'#ff9feb'],
+  flare: ['long',  -.043, .87, .1,5,'#fc4855'],
+  prism: ['lens',   .014,-.67,-.17,7,'#b1aaff'],
+  novaX: ['lens',  -.036, .59, .12,8,'#e572ff'],
+  ray:   ['lens',   .046, .84,-.18,6,'#46ffee'],
   pip:   ['pistol', .024, .68, .14,4,'#61fcff'],
   dash:  ['pistol', .056,-.95, .27,3,'#93ff81'],
   pulse: ['pistol',-.025, .94,-.14,6,'#de8dff'],
@@ -86,6 +98,8 @@ const bladeTracks=[
   [.39,.52, 1, 1,.4,.13], [.29,.67,-1, 1,.33,.17],
   [.35,.59,-1,-1,.58,.16],[.26,.57, 1,-1,.42,.19]
 ];
+// Four gestures for each of the five close-range collections.
+for(let i=0;i<20;i++)bladeTracks.push([.24+.026*(i%6),.54+.031*(i%5),i%3?1:-1,i%2?-1:1,.28+.019*i,.125+.012*(i%7)]);
 export function bladeGesture(id,u,style='cinematic',draw=0){
   const [catchAt,launch,dir,back,twist,reach]=bladeTracks[id]||bladeTracks[0];
   const calm=style==='calm',wild=style==='spin';
@@ -103,7 +117,8 @@ export function bladeGesture(id,u,style='cinematic',draw=0){
   const spin=calm?0:tau*(dir*(flick(first)+flick(extra)+draw)+back*flick(second));
   const turn=calm?.11:twist;
   return {
-    lift,ring,wing,display,spin,flourish,
+    lift,ring,wing,display,spin:!wild&&id>=20&&!calm?
+      dir*(id<24?1.28:1.82)*(arc1-.83*arc2)+tau*dir*draw:spin,flourish,
     flex:calm?0:Math.min(1,flourish*.9+.24*display),
     fan:calm?.27*display:2.81*(arc1**2+arc2**2+.67*arc3**2+open**2)+.38*display,
     slide:ring&&!calm?.118*(envelope(u,0,.086,.91,1)+open):0,

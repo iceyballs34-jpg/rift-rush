@@ -1,26 +1,28 @@
-import {reward} from '../shared/finishes.js?v=6d35b87a03ed';
-import {preferences} from './preferences.js?v=6d35b87a03ed';
-import {describe} from '../shared/party.js?v=6d35b87a03ed';
-import {collection} from './collection.js?v=6d35b87a03ed';
-import {showcase} from './operator.js?v=6d35b87a03ed';
-import {mapId,angle,clamp,DT} from '../shared/arena.js?v=6d35b87a03ed';
-import {eye} from '../shared/movement.js?v=6d35b87a03ed';
-import {neutral} from '../shared/input.js?v=6d35b87a03ed';
-import {graphics} from './gl.js?v=6d35b87a03ed';
-import {yard} from './yard.js?v=6d35b87a03ed';
-import {menuCam,scene,hand} from './models.js?v=6d35b87a03ed';
-import {Prediction} from './prediction.js?v=6d35b87a03ed';
-import {el,shop,board,update} from './hud.js?v=6d35b87a03ed';
-import {enableAudio,play,volume} from './audio.js?v=6d35b87a03ed';
+import {social,record} from './social.js?v=0ceccbcf95ab';
+import {reward} from '../shared/finishes.js?v=0ceccbcf95ab';
+import {preferences} from './preferences.js?v=0ceccbcf95ab';
+import {describe} from '../shared/party.js?v=0ceccbcf95ab';
+import {collection} from './collection.js?v=0ceccbcf95ab';
+import {showcase} from './operator.js?v=0ceccbcf95ab';
+import {mapId,angle,clamp,DT} from '../shared/arena.js?v=0ceccbcf95ab';
+import {eye} from '../shared/movement.js?v=0ceccbcf95ab';
+import {neutral} from '../shared/input.js?v=0ceccbcf95ab';
+import {graphics} from './gl.js?v=0ceccbcf95ab';
+import {yard} from './yard.js?v=0ceccbcf95ab';
+import {menuCam,scene,hand} from './models.js?v=0ceccbcf95ab';
+import {Prediction} from './prediction.js?v=0ceccbcf95ab';
+import {el,shop,board,update} from './hud.js?v=0ceccbcf95ab';
+import {enableAudio,play,volume} from './audio.js?v=0ceccbcf95ab';
 
-import {roomMenu,mapSelect} from './lobby.js?v=6d35b87a03ed';
-import {bindTouch} from './touch.js?v=6d35b87a03ed';
+import {roomMenu,mapSelect} from './lobby.js?v=0ceccbcf95ab';
+import {bindTouch} from './touch.js?v=0ceccbcf95ab';
 
+const community=social();
 const browserMode=document.documentElement.dataset.local==='true';
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<1025;
 document.documentElement.classList.toggle('touch',touch);
 el('pad').hidden=!touch;
-const practiceModule=browserMode?import('./local.js?v=6d35b87a03ed'):null;
+const practiceModule=browserMode?import('./local.js?v=0ceccbcf95ab'):null;
 let selectMap,closeRoom,online=false;
 let localSend=null,team=0,paused=false,dragLook=false;
 document.querySelectorAll('[data-team]').forEach(button=>button.onclick=()=>{
@@ -37,7 +39,7 @@ const tips=[
   ['Plant or defuse while still','Hold E'],['Buy during freeze time','B'],['Scoreboard','Hold Tab'],['Release mouse','Esc']
 ];
 if (touch) {
-  el('guide').querySelector('p').textContent='In 1v1, win by elimination or higher health at timeout. In 5v5, carry the core to A or B. Hold Use while standing still to plant. Defenders hold Use near the active core to defuse it. Landscape gives you more room.';
+  el('guide').querySelector('p').textContent='In 1v1, win by elimination or higher health at timeout. In team matches, carry the core to A or B. Hold Use while standing still to plant. Defenders hold Use near the active core to defuse it. Landscape gives you more room.';
   tips.splice(0,tips.length,['Move / walk slowly','Left stick'],['Look around','Drag the view'],
     ['Fire and aim','Drag Fire'],['Select / cycle utility','Tap an item'],['Plant / defuse','Hold Use'],
     ['Pick up nearby gear','Tap the prompt'],['See the scoreboard','Hold Stats']);
@@ -122,6 +124,7 @@ el('openShop').onclick=toggleShop;
 el('ready').onclick=()=>send({type:'ready'});
 el('resume').onclick=()=>{try {enableAudio();} catch {} el('resume').textContent='RESUME';capture();};
 el('leave').onclick=()=>{
+  community.clear();
   if (online) {closeRoom();return;}
   if(browserMode) {
     closeRoom.status('idle');net=null;localSend=null;paused=false;clearInput();
@@ -179,6 +182,7 @@ function receive(msg) {
   el('ready').hidden=!!msg.room;
   el('phaseActions').hidden=msg.phase!=='freeze'||!(touch||dragLook);
   const prev=net.state;
+  community.update(msg,!prev);
   const gained=bag.score(msg,!prev);
   if(!prev||prev.number!==msg.number){
     roundKills=0;el('medal').hidden=true;el('earned').hidden=true;
@@ -291,7 +295,7 @@ function frame(now) {
   const elapsed=Math.min(.1,(now-last)/1000);last=now;
   if (!connected()) {
     // Behind modal lists the 3D scene can rest while lobby heartbeats continue.
-    const covered=el('onlinePanel').open||el('room').open||el('owner').open||el('guide').open||el('prefs').open;
+    const covered=el('social').open||el('onlinePanel').open||el('room').open||el('owner').open||el('guide').open||el('prefs').open;
     if ((!covered&&now-menuTime>50)||!menuTime) {
       const t=now/1000;
       const preview=inventory.preview(t,settings);
@@ -323,7 +327,8 @@ try {
   selectMap=mapSelect(render);
   render.daylight(!settings.nightSky);
   if(browserMode) closeRoom=roomMenu({
-    profile:()=>({name:el('name').value,team,...bag.loadout(),arena:mapId}),
+    social:community,leave:()=>el('leave').click(),playing:connected,
+    profile:()=>({tag:record.tag,name:el('name').value,team,...bag.loadout(),arena:mapId}),
     play:receive,admin:inventory,
     onStart(sendRoom,host,manage) {
       partyHost=manage;
@@ -338,7 +343,7 @@ try {
       }
     },
     onLeave() {
-      partyHost=false;
+      community.clear();partyHost=false;
       for(const id of ['owner','prefs','guide']) el(id)?.close();
       selectMap(mapId,false);
       net=null;localSend=null;online=false;paused=false;

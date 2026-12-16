@@ -1,11 +1,12 @@
-import {gesture} from './inspect.js?v=6d35b87a03ed';
-import {faceplate,harness} from './suits.js?v=6d35b87a03ed';
-import {knifeArt} from './knives.js?v=6d35b87a03ed';
-import {Mesh} from './mesh.js?v=6d35b87a03ed';
-import {speed} from '../shared/movement.js?v=6d35b87a03ed';
-import {clamp} from '../shared/arena.js?v=6d35b87a03ed';
-import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=6d35b87a03ed';
-import {emitter,glove,skins,bladeTints} from './gear-art.js?v=6d35b87a03ed';
+import {core} from './core.js?v=0ceccbcf95ab';
+import {gesture} from './inspect.js?v=0ceccbcf95ab';
+import {faceplate,harness} from './suits.js?v=0ceccbcf95ab';
+import {knifeArt} from './knives.js?v=0ceccbcf95ab';
+import {Mesh} from './mesh.js?v=0ceccbcf95ab';
+import {speed} from '../shared/movement.js?v=0ceccbcf95ab';
+import {clamp} from '../shared/arena.js?v=0ceccbcf95ab';
+import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=0ceccbcf95ab';
+import {emitter,glove,skins,bladeTints} from './gear-art.js?v=0ceccbcf95ab';
 
 const dark='#121c29',cloth='#253244',plate='#485b73',edge='#728499',black='#080f19';
 const trim=['#ff6125','#13c6e7'], glow=['#ffd780','#93ffff'];
@@ -91,7 +92,7 @@ function torso(m,side,detail) {
 // backward and lateral motion have different foot paths without time-based slide.
 export function operator(m,p,t,show=false,detail=false) {
   const side=p.team,c=trim[side],run=clamp(speed(p)/5.9,0,1);
-  const style=[1,2,3].includes(p.agent)?p.agent:0;
+  const style=Number.isInteger(p.agent)&&p.agent>=0&&p.agent<12?p.agent:0;
   const phase=(p.travel||0)*2.56+p.id*Math.PI/5;
   const crouch=clamp((1.82-p.height)/.64,0,1);
   const breath=.006*Math.sin(t*2.5+p.id);
@@ -147,6 +148,7 @@ export function operator(m,p,t,show=false,detail=false) {
   const wrists=[];
   m.local(...center,aim,vertical+.12*lift+.49*motion.pitch,show?-.12:motion.roll*.72,()=>{
     if(spec.mag) emitter(m,id,skins[p.skin]||skins[0],reloading,false,detail,.93,inspect);
+    else if(id==='core')core(m,t);
     else if(id==='knife') knifeArt(m,p.blade,cuff,inspect,p.state==='draw'?p.ticks/21:0);
     else m.tube(0,0,0,.071,.157,c,'y',10,5);
     for(const k of [-1,1]){

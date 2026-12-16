@@ -1,19 +1,19 @@
-import {partyRules} from '../shared/party.js?v=6d35b87a03ed';
-import {finish} from '../shared/finishes.js?v=6d35b87a03ed';
+import {partyRules} from '../shared/party.js?v=0ceccbcf95ab';
+import {finish} from '../shared/finishes.js?v=0ceccbcf95ab';
 // The same fixed-tick rules as the dedicated server, hosted by one browser.
 // Only sanitized player commands enter the simulation. Joining never respawns a seat.
-import {game,tick,snapshot} from './game.js?v=6d35b87a03ed';
-import {names,purchase} from './rounds.js?v=6d35b87a03ed';
-import {sanitize,neutral} from '../shared/input.js?v=6d35b87a03ed';
+import {game,tick,snapshot} from './game.js?v=0ceccbcf95ab';
+import {names,purchase} from './rounds.js?v=0ceccbcf95ab';
+import {sanitize,neutral} from '../shared/input.js?v=0ceccbcf95ab';
 
-export const VERSION=7;
+export const VERSION=8;
 export class Room {
   seats=new Map();
   started=false;
-  constructor(arena,duel=false,onlineOnly=false,party=false) {
+  constructor(arena,duel=false,onlineOnly=false,party=false,size=5) {
     this.party=party===true;
     this.onlineOnly=onlineOnly;
-    this.g=game(arena,duel);
+    this.g=game(arena,duel,size);
     this.limit=this.g.players.length;
   }
   add(key,join,send) {
@@ -27,7 +27,7 @@ export class Room {
     const name=String(join.name||'').replace(/[^a-zA-Z0-9 _-]/g,'').trim().slice(0,14)||'Pilot';
     const duplicate=this.g.players.some(t=>!t.bot&&t.name===name);
     Object.assign(p,{name:duplicate?name.slice(0,11)+'-'+(p.id+1):name,
-      bot:false,...finish(join),brain:{},ping:0});
+      bot:false,tag:typeof join.tag==="string"&&/^[a-f0-9]{24}$/.test(join.tag)?join.tag:null,...finish(join),brain:{},ping:0});
     this.seats.set(key,{p,send,ack:0,lastSeq:0,queue:[],silence:0});
     if(key==='host'&&this.party) this.configure({});
     else this.roster();
@@ -53,7 +53,7 @@ export class Room {
       return;
     }
     const p=seat.p;
-    Object.assign(p,{name:names[p.id],bot:true,ping:0,brain:{},use:false,work:0});
+    Object.assign(p,{name:names[p.id],bot:true,tag:null,ping:0,brain:{},use:false,work:0});
     this.seats.delete(key);
     this.roster();
   }
@@ -61,7 +61,7 @@ export class Room {
     if (this.started) return;
     const players=this.g.players.filter(p=>!p.bot).map(({id,name,team})=>({id,name,team}));
     for (const s of this.seats.values())
-      s.send({type:'roster',arena:this.g.arena,duel:this.g.duel,players,me:s.p.id,party:this.g.practice?.settings||null});
+      s.send({type:'roster',arena:this.g.arena,duel:this.g.duel,size:this.g.size,players,me:s.p.id,party:this.g.practice?.settings||null});
   }
   start() {
     if (this.ended||this.started||!this.seats.size||((this.g.duel||this.onlineOnly)&&this.seats.size!==this.limit)) return;
