@@ -1,4 +1,4 @@
-import {alias,directory,required,isQueued} from './directory.js?v=5c571f528e30';
+import {alias,directory,required,isQueued} from './directory.js?v=433d46814059';
 const el=id=>document.getElementById(id);
 const label={idle:'Lobby',link:'Joining',game:'Playing'};
 for(let i=1;i<=5;i++){
@@ -63,8 +63,9 @@ export function onlineMenu(match,canLead,social) {
   modal.onclose=cancel;
   el('cancelQueue').onclick=cancel;
   for(const b of buttons) b.onclick=()=>{queued=true;dir.state((party?'p':'')+b.dataset.queue,party&&canLead());};
+  window.addEventListener('offline',dir.suspend);
   window.addEventListener('online',dir.resume);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)dir.resume();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine!==false)dir.resume();});
   window.addEventListener('pagehide',()=>dir.close());
   window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});
   return mode=>dir.state(mode);

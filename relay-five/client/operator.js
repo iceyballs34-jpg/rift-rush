@@ -1,14 +1,14 @@
-import {hatArt,shirtArt,fabric} from './clothes.js?v=5c571f528e30';
-import {clothing} from '../shared/finishes.js?v=5c571f528e30';
-import {core} from './core.js?v=5c571f528e30';
-import {gesture} from './inspect.js?v=5c571f528e30';
-import {faceplate,harness} from './suits.js?v=5c571f528e30';
-import {knifeArt} from './knives.js?v=5c571f528e30';
-import {Mesh} from './mesh.js?v=5c571f528e30';
-import {speed} from '../shared/movement.js?v=5c571f528e30';
-import {clamp} from '../shared/arena.js?v=5c571f528e30';
-import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=5c571f528e30';
-import {emitter,glove,skins,bladeTints} from './gear-art.js?v=5c571f528e30';
+import {hatArt,shirtArt,fabric} from './clothes.js?v=433d46814059';
+import {clothing} from '../shared/finishes.js?v=433d46814059';
+import {core} from './core.js?v=433d46814059';
+import {gesture} from './inspect.js?v=433d46814059';
+import {faceplate,harness} from './suits.js?v=433d46814059';
+import {knifeArt} from './knives.js?v=433d46814059';
+import {Mesh} from './mesh.js?v=433d46814059';
+import {speed} from '../shared/movement.js?v=433d46814059';
+import {clamp} from '../shared/arena.js?v=433d46814059';
+import {catalog,INSPECT_TICKS} from '../shared/equipment.js?v=433d46814059';
+import {emitter,glove,skins,bladeTints} from './gear-art.js?v=433d46814059';
 
 const dark='#121c29',cloth='#253244',plate='#485b73',edge='#728499',black='#080f19';
 const trim=['#ff6125','#13c6e7'], glow=['#ffd780','#93ffff'];
@@ -124,6 +124,8 @@ export function operator(m,p,t,show=false,detail=false) {
       m.bevel(0,.06,0,.165,.084,.16,cloth,6);
     });
   }
+  // Anchor the flexible neck to the animated collar and helmet separately.
+  let collar,jaw;
   m.local(0,bodyY+breath*.6,0,fitting?0:show?(shirt?-.28:.35):0,-.06-crouch*.21-run*.12,roll,()=>{
     const body=shirt?asset('tee'+side+':'+shirt,a=>shirtArt(a,shirt,side)):asset('suit'+side+style+detail,a=>{
       torso(a,side,detail);harness(a,style,c,glow[side],detail);
@@ -134,9 +136,11 @@ export function operator(m,p,t,show=false,detail=false) {
       for(let i=3;i<6;i++)m.m[i]*=1-crouch*.31;
       m.stamp(body);
     }
+    collar=m.transform(0,.68,0);
   });
   const headY=p.height-.17+breath+bob*.5;
   m.local(-roll*.59,headY,-.046-forward*.067,show&&!fitting?-.32+.075*Math.sin(t*.63):0,p.pitch*.79-(show?.18:.048),roll,()=>{
+    jaw=m.transform(0,-.065,.006);
     m.stamp(asset('helmet'+side+':'+(hat?'hat'+hat:style)+detail,a=>{
       helmet(a,side,detail);
       if(hat)hatArt(a,hat);else faceplate(a,style,c,glow[side],detail);
@@ -184,6 +188,9 @@ export function operator(m,p,t,show=false,detail=false) {
     m.box(.38*k,chest+.044,-.054,.012,.028,.097,glow[side],3);
   }
   m.reset();
+  m.limb(collar,jaw,.249,.204,dark,6);
+  const ring=u=>collar.map((v,i)=>v+(jaw[i]-v)*u);
+  m.limb(ring(.24),ring(.34),.258,.247,cloth,5);
   arms.forEach(([a,b],i)=>{
     const wrist=wrists[i],mid=b.map((v,k)=>v*.39+wrist[k]*.61);
     m.limb(a,b,.18,.126,shirt?fabric[shirt]:cloth,6);

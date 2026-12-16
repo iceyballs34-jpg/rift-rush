@@ -1,7 +1,7 @@
-import {standings,boardURL} from './standings.js?v=5c571f528e30';
-import {career,stats,validTag,rank,columns} from './career.js?v=5c571f528e30';
-import {validCode} from './codes.js?v=5c571f528e30';
-import {alias} from './directory.js?v=5c571f528e30';
+import {standings,boardURL} from './standings.js?v=433d46814059';
+import {career,stats,validTag,rank,columns} from './career.js?v=433d46814059';
+import {validCode} from './codes.js?v=433d46814059';
+import {alias} from './directory.js?v=433d46814059';
 const el=id=>document.getElementById(id);
 const title={points:'Points',wins:'Wins',kills:'Kills'};
 function node(tag,text,cls=''){

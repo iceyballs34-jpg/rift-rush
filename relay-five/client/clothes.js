@@ -1,4 +1,4 @@
-import {hats,shirts} from '../shared/finishes.js?v=5c571f528e30';
+import {hats,shirts} from '../shared/finishes.js?v=433d46814059';
 const black='#131525',tan='#ae5827',gold='#ffbf58',white='#f6faff',tau=2*Math.PI;
 export const fabric=[null,'#f4efe4','#171126','#872544','#253964','#151819','#37212e','#1c898d','#3c267b'];
 const thread=[null,'#db2a45','#ff85bc',white,'#69fff4','#efebdf','#ff7932','#ffffcd','#acafff'];

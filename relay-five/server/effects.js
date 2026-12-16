@@ -1,7 +1,7 @@
-import {HZ,DT,distance,dot,clamp,clear,direction,point,along,contains,walls,overlaps} from '../shared/arena.js?v=5c571f528e30';
-import {eye} from '../shared/movement.js?v=5c571f528e30';
-import {newKit,ready,catalog} from '../shared/equipment.js?v=5c571f528e30';
-import {credit} from './rounds.js?v=5c571f528e30';
+import {HZ,DT,distance,dot,clamp,clear,direction,point,along,contains,walls,overlaps} from '../shared/arena.js?v=433d46814059';
+import {eye} from '../shared/movement.js?v=433d46814059';
+import {newKit,ready,catalog} from '../shared/equipment.js?v=433d46814059';
+import {credit} from './rounds.js?v=433d46814059';
 
 export function damage(g,p,source,id,amount,info={}) {
   if (!p?.alive || (source.team===p.team&&source!==p)) return;

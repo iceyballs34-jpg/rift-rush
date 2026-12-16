@@ -1,6 +1,6 @@
-import {passbook,publicEndpoint} from './relay.js?v=5c571f528e30';
-import {validTag,stats} from './career.js?v=5c571f528e30';
-import {validCode} from './codes.js?v=5c571f528e30';
+import {passbook,publicEndpoint} from './relay.js?v=433d46814059';
+import {validTag,stats} from './career.js?v=433d46814059';
+import {validCode} from './codes.js?v=433d46814059';
 
 // Presence contains a session public key, queue state and a pseudonymous
 // profile. Room codes are exchanged separately in encrypted packets.
@@ -27,7 +27,7 @@ export function nextGroup(players,mode) {
 export function directory({draw,match,social,channel='v8',Socket=WebSocket,now=Date.now}) {
   const others=new Map();
   let book,me,ws,connected=false,stopped=false,retry,timer,lastSent=0;
-  let opening=0,generation=0;
+  let opening=0,generation=0,offline=false;
   let forming,signature='',stable=0,attempt=0,reading=false,lastReply=0,pendingHello=false;
   const roster=()=>[me,...others.values()];
   function render(){
@@ -130,7 +130,7 @@ export function directory({draw,match,social,channel='v8',Socket=WebSocket,now=D
     render();
   }
   function open(){
-    if(stopped) return;
+    if(stopped||offline) return;
     const epoch=++generation;
     opening=now();clearTimeout(retry);
     const reconnect=()=>{
@@ -149,8 +149,17 @@ export function directory({draw,match,social,channel='v8',Socket=WebSocket,now=D
     socket.onclose=reconnect;
     socket.onerror=()=>socket.close();
   }
+  function suspend(){
+    if(stopped)return;
+    // A sleeping Wi-Fi socket can still report OPEN. Invalidate its callbacks
+    // before closing so they cannot overwrite the replacement connection.
+    generation++;offline=true;clearTimeout(retry);
+    connected=false;opening=0;others.clear();signature='';
+    ws?.close();render();
+  }
   // Preserve the queue ticket and session key when a device comes back online.
   function resume(){
+    offline=false;
     if(stopped||!me)return;
     if(connected&&ws?.readyState===1&&ws.bufferedAmount<16384){
       step();announce(true);return;
@@ -172,7 +181,7 @@ export function directory({draw,match,social,channel='v8',Socket=WebSocket,now=D
       send({id:me.id,to,payload,direct:true});return true;
     }catch{return false;}
   }
-  return {state,step,direct,announce,resume,close(){
+  return {state,step,direct,announce,resume,suspend,close(){
     stopped=true;attempt++;
     if(connected) send({id:me.id,mode:'bye'});
     clearTimeout(retry);clearInterval(timer);ws?.close();connected=false;
